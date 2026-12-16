@@ -13,6 +13,8 @@ Built on **official / open data only**, with strict epistemic honesty: every der
 ## Stack
 React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
 
+**What leaves your browser:** the coordinates you mark or search go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
+
 ## Data sources (all free, key-less, verified Jul 2026)
 | Layer | Source |
 |---|---|
