@@ -1,6 +1,6 @@
 # BhūmiCheck
 
-![BhūmiCheck: mark any point in India, get the property buyer’s dossier](docs/banner.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: mark a point, get the dossier"></picture>
 
 ### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
 
