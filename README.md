@@ -1,0 +1,37 @@
+# BhūmiCheck
+
+**Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get an eight-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, and interactive resident/NRI document checklists — with a print-grade PDF export.
+
+Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
+
+## Stack
+React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
+
+## Data sources (all free, key-less, verified Jul 2026)
+| Layer | Source |
+|---|---|
+| Place / reverse geocode | OpenStreetMap Nominatim (zoom 18) |
+| Weather · elevation · AQI | Open-Meteo + CAMS (CC-BY-NC 4.0) |
+| Amenities ≤2.5 km | Overpass API (3-mirror fallback) |
+| Indicative LULC (Karnataka) | ISRO Bhuvan WMS `basemap:KA_LULC` |
+| Urban land-use at pin | ISRO Bhuvan **NUIS 1:10k** GetFeatureInfo (NCR, UP, Punjab, Mohali, Mizoram) |
+| Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
+| Master-plan rasters (27 cities) | V. Phadke's open [Master Plan Viewer](https://datsvarun.github.io/master-plan-viewer/) (link-out) |
+| RERA | 25 verified state/UT portal directory (no API exists — link-out) |
+
+## Run
+```bash
+npm install
+npm run dev        # local
+npm run build      # dist/ → deploy anywhere static (Vercel/Netlify/Pages)
+```
+
+## Honesty & licensing notes
+- Open-Meteo is **CC-BY-NC** — fine for this free tool; self-host their stack for commercial use.
+- Nominatim/Overpass are public shared services (≤1 req/s etiquette). Heavy traffic → self-host.
+- Master-plan overlays are **community-georeferenced** government sheets; positional error of tens of metres is possible. Always confirm the zone of your exact survey number on the authority's notified plan.
+- NUIS classes are **existing** land use as surveyed — not the proposed statutory zone.
+- Nothing here is legal, financial or title advice.
+
+## License
+MIT (code). Data remains under its respective source licenses.

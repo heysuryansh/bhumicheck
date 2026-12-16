@@ -1,0 +1,172 @@
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { resolveRERA } from '../data/rera.js';
+import { CHECKLIST } from '../data/checklists.js';
+import { mpXyzFor } from '../data/masterplans.js';
+import { dist } from './geo.js';
+
+const clKey = (tab, gi, ii) => `${tab}-${gi}-${ii}`;
+
+export function generatePDF(data, activeTab, clState) {
+  if (!data.lat) { alert('Mark a location first.'); return; }
+  let doc;
+  try {
+    doc = new jsPDF('p', 'mm', 'a4');
+  } catch (e) {
+    alert('PDF library failed to load — falling back to Print View. Choose "Save as PDF".');
+    window.print(); return;
+  }
+  const W = doc.internal.pageSize.getWidth();
+  const M = 14; let y = 0;
+  const GREEN = [30, 63, 54], INK = [26, 38, 32], FAINT = [124, 133, 124];
+
+  // title block
+  doc.setFillColor(...GREEN); doc.rect(0, 0, W, 26, 'F');
+  doc.setTextColor(241, 238, 227); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+  doc.text('BhumiCheck', M, 12);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.text('Location Insights & First-Time Buyer Dossier — India', M, 18);
+  const P = data.P || {}, a = P.address || {};
+  doc.setFontSize(8);
+  doc.text(`SHEET ${Math.abs(data.lat).toFixed(2)}N-${Math.abs(data.lon).toFixed(2)}E`, W - M, 10, { align: 'right' });
+  doc.text(`GEN ${data.gen.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`, W - M, 15, { align: 'right' });
+  doc.text('DATUM WGS-84', W - M, 20, { align: 'right' });
+  y = 34;
+
+  const heading = (n, t) => {
+    doc.setFillColor(...GREEN); doc.rect(M, y - 4.5, 7, 6, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
+    doc.text(n, M + 3.5, y - .3, { align: 'center' });
+    doc.setTextColor(...INK); doc.setFontSize(12); doc.text(t, M + 11, y); y += 4;
+  };
+  const checkPage = need => { if (y + need > 280) { doc.addPage(); y = 20; } };
+  const table = opts => { autoTable(doc, opts); y = doc.lastAutoTable.finalY + 8; };
+
+  // 01 identity
+  heading('01', 'Location Identity');
+  table({
+    startY: y, margin: { left: M, right: M }, theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: INK, lineColor: [217, 210, 191] },
+    columnStyles: { 0: { fontStyle: 'bold', fillColor: [251, 250, 243], cellWidth: 46 } },
+    body: [
+      ['Display name', (P.display_name || '—').split(',').slice(0, 4).join(', ')],
+      ['Locality / Ward', a.suburb || a.neighbourhood || a.village || a.town || '—'],
+      ['City / District', a.city || a.county || a.state_district || '—'],
+      ['State', a.state || '—'], ['PIN code', a.postcode || '—'],
+      ['Coordinates', `${data.lat.toFixed(5)}, ${data.lon.toFixed(5)}`],
+      ['Elevation', (data.W && typeof data.W.elevation === 'number') ? Math.round(data.W.elevation) + ' m MSL' : '—']
+    ]
+  });
+  checkPage(40);
+
+  // 02 environment
+  const cur = (data.W && data.W.current) || {}, air = (data.A && data.A.current) || {};
+  const dly = data.W && data.W.daily;
+  const rain7 = dly ? Math.round(dly.precipitation_sum.reduce((x, z) => x + z, 0)) : '—';
+  const tr = dly ? (Math.round(Math.min(...dly.temperature_2m_min)) + '–' + Math.round(Math.max(...dly.temperature_2m_max)) + ' C') : '—';
+  heading('02', 'Environment & Livability');
+  table({
+    startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: GREEN },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
+    head: [['Indicator', 'Value', 'Note']],
+    body: [
+      ['Air Quality (US AQI)', air.us_aqi != null ? Math.round(air.us_aqi) : '—', 'nearest-grid model (Open-Meteo)'],
+      ['PM2.5 / PM10', `${air.pm2_5 != null ? Math.round(air.pm2_5) : '—'} / ${air.pm10 != null ? Math.round(air.pm10) : '—'} ug/m3`, 'particulate'],
+      ['Temperature now', cur.temperature_2m != null ? Math.round(cur.temperature_2m) + ' C' : '—', (cur.relative_humidity_2m != null ? cur.relative_humidity_2m + '% humidity' : '')],
+      ['7-day temp range', tr, 'forecast min-max'],
+      ['Rainfall (7-day)', rain7 + ' mm', 'forecast — assess drainage']
+    ]
+  });
+  checkPage(40);
+
+  // 03 risk — results only; statutory reminder demoted to caveat line
+  heading('03', 'Risk Flags (indicative)');
+  const elev = (data.W && typeof data.W.elevation === 'number') ? data.W.elevation : null;
+  const rrows = [];
+  if (elev != null) rrows.push(['Terrain / flood proxy', `${Math.round(elev)} m MSL`,
+    elev < 10 ? 'LOW-LYING — higher waterlogging exposure' : elev < 50 ? 'MODERATE — check local drainage' : 'ELEVATED — lower passive exposure']);
+  if (rrows.length) {
+    autoTable(doc, {
+      startY: y, margin: { left: M, right: M }, theme: 'grid', styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
+      head: [['Flag', 'Reading', 'Action']], headStyles: { fillColor: [176, 57, 43] }, body: rrows
+    });
+    y = doc.lastAutoTable.finalY + 4;
+  } else {
+    doc.setFontSize(9); doc.setTextColor(120);
+    doc.text('No risk signals computable (live terrain/weather unavailable).', M, y); y += 6;
+  }
+  doc.setFontSize(8); doc.setTextColor(120);
+  doc.text('Not shown as flags: statutory layers (Bhuvan flood-hazard, drain/lake buffers, BMTPC seismic) require manual GIS verification.', M, y);
+  doc.setTextColor(0); y += 8; checkPage(40);
+
+  // 04 connectivity
+  if (data.AM) {
+    const { lat, lon } = data;
+    const cat = test => data.AM.filter(test).map(e => ({ ...e, d: dist(lat, lon, e.lat, e.lon) })).sort((x, z) => x.d - z.d);
+    const g = [['Hospitals/clinics', e => /hospital|clinic/.test(e.tags?.amenity || '')],
+      ['Schools', e => e.tags?.amenity === 'school'],
+      ['Banks/ATMs', e => /bank|atm/.test(e.tags?.amenity || '')],
+      ['Pharmacies', e => e.tags?.amenity === 'pharmacy'],
+      ['Railway station', e => e.tags?.railway === 'station']];
+    heading('04', 'Connectivity & Amenities');
+    table({
+      startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: GREEN },
+      styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
+      head: [['Category', 'Count (<=2.5km)', 'Nearest']],
+      body: g.map(x => { const l = cat(x[1]); const n = l.length; return [x[0], String(n), n ? (l[0].d < 1 ? Math.round(l[0].d * 1000) + ' m' : l[0].d.toFixed(1) + ' km') : '—']; })
+    });
+    checkPage(30);
+  }
+
+  // 05/06 zoning + RERA
+  heading('05', 'Zoning, Master Plan & RERA');
+  const rr = resolveRERA(a.state);
+  const reraTxt = rr.type === 'state' ? `${rr.n} — ${rr.s || rr.u}` :
+    rr.type === 'dependent' ? `${rr.n} — ${rr.u}` :
+    rr.type === 'none' ? `No operational portal for ${a.state} (verify with local authority)` :
+    'See india.gov.in RERA reference';
+  table({
+    startY: y, margin: { left: M, right: M }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2 },
+    columnStyles: { 0: { fontStyle: 'bold', fillColor: [251, 250, 243], cellWidth: 40 } },
+    body: [
+      ['Master plan', (data.nuis ? ('Land-use at pin (NUIS, existing-use, indicative): ' + data.nuis.cls + '. ') : '') +
+        (mpXyzFor(data.lat, data.lon) ? 'Georeferenced plan sheet was overlaid on the map. ' : '') +
+        'Statutory zone of the exact survey number must be confirmed on the authority notified plan (no official coordinate API).'],
+      ['Indicative LULC', 'ISRO Bhuvan — bhuvan.nrsc.gov.in (not statutory zoning).'],
+      ['RERA portal', reraTxt],
+      ['Land title', 'State land-records portal (Bhoomi/Bhulekh/Dharani) — captcha-gated, by survey number; no free coordinate API.']
+    ]
+  });
+
+  // 07 checklist (active tab, with ticks)
+  doc.addPage(); y = 20;
+  heading('07', activeTab === 'resident' ? 'Document Checklist — Resident Buyer' : 'Document Checklist — NRI Buyer');
+  const cdata = CHECKLIST[activeTab]; const rows = [];
+  cdata.forEach((grp, gi) => {
+    rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: GREEN, textColor: [255, 255, 255], fontStyle: 'bold' } }]);
+    grp.items.forEach((it, ii) => {
+      const on = clState[clKey(activeTab, gi, ii)];
+      rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), it.d]);
+    });
+  });
+  autoTable(doc, {
+    startY: y, margin: { left: M, right: M }, theme: 'grid',
+    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, valign: 'top' },
+    columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT } },
+    head: [['', 'Document', 'Why it matters']], headStyles: { fillColor: [44, 91, 78] }, body: rows
+  });
+  y = doc.lastAutoTable.finalY + 6;
+
+  // disclaimer + page numbers
+  doc.setFontSize(7.5); doc.setTextColor(...FAINT);
+  const disc = 'Sources: Open-Meteo (CC-BY-NC), OpenStreetMap/Nominatim/Overpass (ODbL), ISRO Bhuvan incl. NUIS urban land-use (NRSC/ISRO), master-plan rasters: respective planning authorities, georeferencing by Mapwarper community / V. Phadke Master Plan Viewer. INFERENCE = derived signal, not statutory. VERIFIED-GAP = no free coordinate API; check official portal. This dossier is not legal, financial or title advice. Verify all statutory items with the competent authority and a property lawyer.';
+  const lines = doc.splitTextToSize(disc, W - 2 * M);
+  if (y + lines.length * 3 > 285) { doc.addPage(); y = 20; }
+  doc.text(lines, M, y);
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(...FAINT);
+    doc.text(`BhumiCheck dossier · page ${i}/${pages}`, W / 2, 292, { align: 'center' });
+  }
+  doc.save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
+}
