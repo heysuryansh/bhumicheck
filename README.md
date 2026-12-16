@@ -10,6 +10,14 @@ Opens in your browser. Nothing to install, no sign-up.
 
 Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
 
+## Design decisions
+
+- **Official and open data only.** No login, no keys, no paid sources.
+- **Say what is inferred.** Every derived signal is tagged `INFERENCE`, so a buyer can tell a measured fact from an estimate.
+- **Show the gap, do not fake it.** A layer with no free public source is tagged `VERIFIED-GAP` and left empty.
+- **Link out where no source can be read.** RERA has no API, so the report sends you to the right state portal.
+- **One slow source never blocks the report.** Each section loads on its own, and a failed one offers a retry.
+
 ## Stack
 React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
 
