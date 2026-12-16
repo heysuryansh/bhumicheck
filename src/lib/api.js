@@ -21,8 +21,7 @@ export async function fetchAmenities(lat, lon) {
   const q = `[out:json][timeout:12];(node["amenity"~"hospital|clinic"](around:2500,${lat},${lon});node["amenity"="school"](around:2500,${lat},${lon});node["amenity"~"bank|atm"](around:2500,${lat},${lon});node["amenity"="pharmacy"](around:2500,${lat},${lon});node["railway"="station"](around:6000,${lat},${lon}););out body 60;`;
   const mirrors = [
     'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+    'https://overpass.kumi.systems/api/interpreter'
   ];
   for (const m of mirrors) {
     const ctrl = new AbortController();

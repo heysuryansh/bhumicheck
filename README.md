@@ -2,6 +2,10 @@
 
 ![BhūmiCheck: mark any point in India, get the property buyer’s dossier](docs/banner.png)
 
+### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
+
+Opens in your browser. Nothing to install, no sign-up.
+
 **Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get an eight-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, and interactive resident/NRI document checklists — with a print-grade PDF export.
 
 Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
@@ -14,7 +18,7 @@ React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tr
 |---|---|
 | Place / reverse geocode | OpenStreetMap Nominatim (zoom 18) |
 | Weather · elevation · AQI | Open-Meteo + CAMS (CC-BY-NC 4.0) |
-| Amenities ≤2.5 km | Overpass API (3-mirror fallback) |
+| Amenities ≤2.5 km | Overpass API (2-mirror fallback) |
 | Indicative LULC (Karnataka) | ISRO Bhuvan WMS `basemap:KA_LULC` |
 | Urban land-use at pin | ISRO Bhuvan **NUIS 1:10k** GetFeatureInfo (NCR, UP, Punjab, Mohali, Mizoram) |
 | Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
