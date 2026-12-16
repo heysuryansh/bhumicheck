@@ -36,15 +36,16 @@ export default function App() {
     const gen = new Date();
     setData({ ...pt, gen, loading: true });
     (async () => {
-      const [place, weather, air, amenities] = await Promise.allSettled([
-        fetchPlace(pt.lat, pt.lon), fetchWeather(pt.lat, pt.lon),
-        fetchAir(pt.lat, pt.lon), fetchAmenities(pt.lat, pt.lon)
+      // Amenities can be slow or rate-limited, so they load on their own and never hold up the report
+      const amenitiesP = fetchAmenities(pt.lat, pt.lon).catch(() => null);
+      const [place, weather, air] = await Promise.allSettled([
+        fetchPlace(pt.lat, pt.lon), fetchWeather(pt.lat, pt.lon), fetchAir(pt.lat, pt.lon)
       ]);
       if (seq.current !== mySeq) return; // stale — user re-marked
       const P = place.value || {}, W = weather.value || {}, A = air.value || {};
-      const AM = amenities.status === 'fulfilled' ? amenities.value : null;
       const allBlocked = !place.value && !weather.value && !air.value;
-      setData({ ...pt, gen, P, W, A, AM, nuis: undefined, allBlocked, loading: false });
+      setData({ ...pt, gen, P, W, A, AM: undefined, nuis: undefined, allBlocked, loading: false });
+      amenitiesP.then(am => { if (seq.current === mySeq) setData(d => d ? { ...d, AM: am } : d); });
       // NUIS is a second-stage live query keyed on detected state
       fetchNUIS(pt.lat, pt.lon, P.address && P.address.state)
         .then(n => { if (seq.current === mySeq) setData(d => d ? { ...d, nuis: n || null } : d); })
@@ -54,6 +55,14 @@ export default function App() {
       setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
     }
   }, [pt]);
+
+  function retryAmenities() {
+    if (!pt) return;
+    const mySeq = seq.current;
+    setData(d => d ? { ...d, AM: undefined } : d);
+    fetchAmenities(pt.lat, pt.lon).catch(() => null)
+      .then(am => { if (seq.current === mySeq) setData(d => d ? { ...d, AM: am } : d); });
+  }
 
   async function onSearch() {
     const q = query.trim(); if (!q) return;
@@ -143,7 +152,7 @@ export default function App() {
               <Identity data={data} />
               <Environment data={data} />
               <RiskFlags data={data} />
-              <Connectivity data={data} />
+              <Connectivity data={data} onRetry={retryAmenities} />
               <Zoning data={data} xyz={xyz} cogs={cogs} />
               <Rera data={data} />
               <DocChecklist activeTab={activeTab} setActiveTab={setActiveTab} clState={clState} setClState={setClState} />

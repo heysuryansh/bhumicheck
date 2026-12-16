@@ -9,14 +9,15 @@ const GROUPS = [
   ['🚉', 'Railway station', e => e.tags?.railway === 'station']
 ];
 
-export default function Connectivity({ data }) {
+export default function Connectivity({ data, onRetry }) {
   if (data.loading) return <Section num="04" title="Connectivity & Amenities" tag="OSM · live"><Skel /></Section>;
+  if (data.AM === undefined) return <Section num="04" title="Connectivity & Amenities" tag="OSM · live"><Skel>⟳ Looking up nearby amenities…</Skel></Section>;
   const AM = data.AM;
   if (AM === null) {
     return (
       <Section num="04" title="Connectivity & Amenities" tag="OSM · best-effort">
         <div className="note">
-          Nearby-amenities lookup (OpenStreetMap / Overpass) timed out or is rate-limited. <b>Best-effort only.</b> Re-mark the location to retry, or check amenities directly on <a href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer">openstreetmap.org</a>.
+          Nearby-amenities lookup (OpenStreetMap / Overpass) timed out or is rate-limited. <b>Best-effort only.</b> <button className="btn ghost" style={{ padding: '3px 10px', fontSize: 12 }} onClick={onRetry}>Try again</button> or check amenities directly on <a href="https://www.openstreetmap.org" target="_blank" rel="noopener noreferrer">openstreetmap.org</a>.
         </div>
       </Section>
     );
