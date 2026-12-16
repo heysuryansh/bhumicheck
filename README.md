@@ -1,5 +1,7 @@
 # BhūmiCheck
 
+![BhūmiCheck: mark any point in India, get the property buyer’s dossier](docs/banner.png)
+
 **Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get an eight-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, and interactive resident/NRI document checklists — with a print-grade PDF export.
 
 Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
