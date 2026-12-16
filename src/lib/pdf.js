@@ -18,23 +18,24 @@ export function generatePDF(data, activeTab, clState) {
   }
   const W = doc.internal.pageSize.getWidth();
   const M = 14; let y = 0;
-  const GREEN = [30, 63, 54], INK = [26, 38, 32], FAINT = [124, 133, 124];
+  const INK = [34, 34, 34], FAINT = [118, 118, 118], LINE = [222, 222, 222], SOFT = [248, 248, 248], ACCENT = [170, 238, 196];
 
-  // title block
-  doc.setFillColor(...GREEN); doc.rect(0, 0, W, 26, 'F');
-  doc.setTextColor(241, 238, 227); doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
-  doc.text('BhumiCheck', M, 12);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.text('Location Insights & First-Time Buyer Dossier — India', M, 18);
+  // title block: paper, ink, one hairline, one accent
+  doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(22);
+  doc.text('BHUMICHECK', M, 15);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...FAINT);
+  doc.text('Location Insights & First-Time Buyer Dossier \u00b7 India', M, 21);
   const P = data.P || {}, a = P.address || {};
   doc.setFontSize(8);
-  doc.text(`SHEET ${Math.abs(data.lat).toFixed(2)}N-${Math.abs(data.lon).toFixed(2)}E`, W - M, 10, { align: 'right' });
-  doc.text(`GEN ${data.gen.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`, W - M, 15, { align: 'right' });
-  doc.text('DATUM WGS-84', W - M, 20, { align: 'right' });
+  doc.text(`SHEET ${Math.abs(data.lat).toFixed(2)}N-${Math.abs(data.lon).toFixed(2)}E`, W - M, 11, { align: 'right' });
+  doc.text(`GEN ${data.gen.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`, W - M, 16, { align: 'right' });
+  doc.text('DATUM WGS-84', W - M, 21, { align: 'right' });
+  doc.setFillColor(...ACCENT); doc.rect(M, 25, 24, 1.4, 'F');
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M + 24, 25.7, W - M, 25.7);
   y = 34;
 
   const heading = (n, t) => {
-    doc.setFillColor(...GREEN); doc.rect(M, y - 4.5, 7, 6, 'F');
+    doc.setFillColor(...INK); doc.roundedRect(M, y - 4.5, 7, 6, 1, 1, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
     doc.text(n, M + 3.5, y - .3, { align: 'center' });
     doc.setTextColor(...INK); doc.setFontSize(12); doc.text(t, M + 11, y); y += 4;
@@ -46,8 +47,8 @@ export function generatePDF(data, activeTab, clState) {
   heading('01', 'Location Identity');
   table({
     startY: y, margin: { left: M, right: M }, theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: INK, lineColor: [217, 210, 191] },
-    columnStyles: { 0: { fontStyle: 'bold', fillColor: [251, 250, 243], cellWidth: 46 } },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, textColor: INK, lineColor: LINE },
+    columnStyles: { 0: { fontStyle: 'bold', fillColor: SOFT, cellWidth: 46 } },
     body: [
       ['Display name', (P.display_name || '—').split(',').slice(0, 4).join(', ')],
       ['Locality / Ward', a.suburb || a.neighbourhood || a.village || a.town || '—'],
@@ -66,7 +67,7 @@ export function generatePDF(data, activeTab, clState) {
   const tr = dly ? (Math.round(Math.min(...dly.temperature_2m_min)) + '–' + Math.round(Math.max(...dly.temperature_2m_max)) + ' C') : '—';
   heading('02', 'Environment & Livability');
   table({
-    startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: GREEN },
+    startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: INK },
     styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
     head: [['Indicator', 'Value', 'Note']],
     body: [
@@ -88,7 +89,7 @@ export function generatePDF(data, activeTab, clState) {
   if (rrows.length) {
     autoTable(doc, {
       startY: y, margin: { left: M, right: M }, theme: 'grid', styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
-      head: [['Flag', 'Reading', 'Action']], headStyles: { fillColor: [176, 57, 43] }, body: rrows
+      head: [['Flag', 'Reading', 'Action']], headStyles: { fillColor: INK }, body: rrows
     });
     y = doc.lastAutoTable.finalY + 4;
   } else {
@@ -110,7 +111,7 @@ export function generatePDF(data, activeTab, clState) {
       ['Railway station', e => e.tags?.railway === 'station']];
     heading('04', 'Connectivity & Amenities');
     table({
-      startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: GREEN },
+      startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: INK },
       styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
       head: [['Category', 'Count (<=2.5km)', 'Nearest']],
       body: g.map(x => { const l = cat(x[1]); const n = l.length; return [x[0], String(n) + (l.some(e => e.capped) ? '+' : ''), n ? (l[0].d < 1 ? Math.round(l[0].d * 1000) + ' m' : l[0].d.toFixed(1) + ' km') : '—']; })
@@ -127,7 +128,7 @@ export function generatePDF(data, activeTab, clState) {
     'See india.gov.in RERA reference';
   table({
     startY: y, margin: { left: M, right: M }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2 },
-    columnStyles: { 0: { fontStyle: 'bold', fillColor: [251, 250, 243], cellWidth: 40 } },
+    columnStyles: { 0: { fontStyle: 'bold', fillColor: SOFT, cellWidth: 40 } },
     body: [
       ['Master plan', (data.nuis ? ('Land-use at pin (NUIS, existing-use, indicative): ' + data.nuis.cls + '. ') : '') +
         (mpXyzFor(data.lat, data.lon) ? 'Georeferenced plan sheet was overlaid on the map. ' : '') +
@@ -143,7 +144,7 @@ export function generatePDF(data, activeTab, clState) {
   heading('07', activeTab === 'resident' ? 'Document Checklist — Resident Buyer' : 'Document Checklist — NRI Buyer');
   const cdata = CHECKLIST[activeTab]; const rows = [];
   cdata.forEach((grp, gi) => {
-    rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: GREEN, textColor: [255, 255, 255], fontStyle: 'bold' } }]);
+    rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: [237, 237, 237], textColor: INK, fontStyle: 'bold' } }]);
     grp.items.forEach((it, ii) => {
       const on = clState[clKey(activeTab, gi, ii)];
       rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), it.d]);
@@ -153,7 +154,7 @@ export function generatePDF(data, activeTab, clState) {
     startY: y, margin: { left: M, right: M }, theme: 'grid',
     styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, valign: 'top' },
     columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT } },
-    head: [['', 'Document', 'Why it matters']], headStyles: { fillColor: [44, 91, 78] }, body: rows
+    head: [['', 'Document', 'Why it matters']], headStyles: { fillColor: INK }, body: rows
   });
   y = doc.lastAutoTable.finalY + 6;
 

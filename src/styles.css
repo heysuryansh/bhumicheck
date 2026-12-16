@@ -1,7 +1,7 @@
 
   :root{
     --font:"Inter Tight",system-ui,sans-serif;
-    --ink:#222222; --ink-soft:#555555; --ink-faint:#767676;
+    --ink:#222222; --ink-soft:#555555; --ink-faint:#A7A7A7;
     --paper:#F8F8F8; --paper-2:#FFFFFF; --card:#FFFFFF;
     --line:#DEDEDE; --line-soft:#EDEDED;
     --green:#222222; --green-deep:#383838; --green-tint:#EDEDED; --accent:#AAEEC4;
