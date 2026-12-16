@@ -113,7 +113,7 @@ export function generatePDF(data, activeTab, clState) {
       startY: y, margin: { left: M, right: M }, theme: 'striped', headStyles: { fillColor: GREEN },
       styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
       head: [['Category', 'Count (<=2.5km)', 'Nearest']],
-      body: g.map(x => { const l = cat(x[1]); const n = l.length; return [x[0], String(n), n ? (l[0].d < 1 ? Math.round(l[0].d * 1000) + ' m' : l[0].d.toFixed(1) + ' km') : '—']; })
+      body: g.map(x => { const l = cat(x[1]); const n = l.length; return [x[0], String(n) + (l.some(e => e.capped) ? '+' : ''), n ? (l[0].d < 1 ? Math.round(l[0].d * 1000) + ' m' : l[0].d.toFixed(1) + ' km') : '—']; })
     });
     checkPage(30);
   }

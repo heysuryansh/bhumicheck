@@ -1,6 +1,7 @@
 /* Live, free, key-less endpoints — all verified working 02-Jul-2026.
    Nominatim usage policy: ≤1 req/s, no heavy bulk use. */
 import { NUIS_BY_STATE } from '../data/masterplans.js';
+import { dist } from './geo.js';
 
 export async function fetchPlace(lat, lon) {
   const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`);
@@ -17,24 +18,47 @@ export async function fetchAir(lat, lon) {
   return await r.json();
 }
 
-export async function fetchAmenities(lat, lon) {
-  const q = `[out:json][timeout:12];(node["amenity"~"hospital|clinic"](around:2500,${lat},${lon});node["amenity"="school"](around:2500,${lat},${lon});node["amenity"~"bank|atm"](around:2500,${lat},${lon});node["amenity"="pharmacy"](around:2500,${lat},${lon});node["railway"="station"](around:6000,${lat},${lon}););out body 60;`;
-  const mirrors = [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter'
-  ];
-  for (const m of mirrors) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 12000);
+/* Nearby amenities. Overpass answers in one call, but its public servers are often at
+   capacity. Nominatim reads the same OpenStreetMap data and is the fallback: one category
+   per call, at most one call a second, at most 40 results per category. */
+const AMENITY_CAP = 40;
+
+async function amenitiesOverpass(lat, lon) {
+  const q = `[out:json][timeout:8];(node["amenity"~"^(hospital|clinic|school|bank|atm|pharmacy)$"](around:2500,${lat},${lon});node["railway"="station"](around:6000,${lat},${lon}););out body 500;`;
+  for (const m of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
     try {
-      const r = await fetch(m, { method: 'POST', body: q, signal: ctrl.signal });
-      clearTimeout(t);
+      const r = await fetch(m, { method: 'POST', body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(9000) });
       if (!r.ok) continue;
       const j = await r.json();
-      if (j && j.elements) return j.elements;
-    } catch (e) { clearTimeout(t); }
+      // A "remark" means the server gave up part-way, so the list is not complete
+      if (j && Array.isArray(j.elements) && !j.remark) return j.elements;
+    } catch (e) { /* try the next server */ }
   }
   return null;
+}
+
+async function amenitiesNominatim(lat, lon) {
+  const kinds = [['hospital', 2.5], ['clinic', 2.5], ['school', 2.5], ['bank', 2.5], ['atm', 2.5], ['pharmacy', 2.5], ['railway station', 6]];
+  const out = [];
+  for (const [i, [q, km]] of kinds.entries()) {
+    const key = q === 'railway station' ? 'railway' : 'amenity', val = q === 'railway station' ? 'station' : q;
+    const dy = km / 111, dx = km / (111 * Math.cos(lat * Math.PI / 180));
+    const box = [lon - dx, lat + dy, lon + dx, lat - dy].map(v => v.toFixed(5)).join(',');
+    if (i) await new Promise(r => setTimeout(r, 1100));
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=${AMENITY_CAP}&bounded=1&viewbox=${box}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(9000) });
+    if (!r.ok) return null;
+    const hits = (await r.json()).filter(e => e.category === key && e.type === val);
+    const capped = hits.length >= AMENITY_CAP;
+    for (const e of hits) {
+      const p = { lat: parseFloat(e.lat), lon: parseFloat(e.lon), tags: { [key]: val, name: e.name }, capped };
+      if (dist(lat, lon, p.lat, p.lon) <= km) out.push(p);
+    }
+  }
+  return out;
+}
+
+export async function fetchAmenities(lat, lon) {
+  return (await amenitiesOverpass(lat, lon)) || amenitiesNominatim(lat, lon);
 }
 
 /* ISRO Bhuvan NUIS 1:10k urban land-use — GetFeatureInfo by coordinate.

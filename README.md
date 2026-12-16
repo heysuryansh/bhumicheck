@@ -28,7 +28,7 @@ React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tr
 |---|---|
 | Place / reverse geocode | OpenStreetMap Nominatim (zoom 18) |
 | Weather · elevation · AQI | Open-Meteo + CAMS (CC-BY-NC 4.0) |
-| Amenities ≤2.5 km | Overpass API (2-mirror fallback) |
+| Amenities ≤2.5 km | Overpass API, with Nominatim as the fallback when Overpass is busy |
 | Indicative LULC (Karnataka) | ISRO Bhuvan WMS `basemap:KA_LULC` |
 | Urban land-use at pin | ISRO Bhuvan **NUIS 1:10k** GetFeatureInfo (NCR, UP, Punjab, Mohali, Mizoram) |
 | Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
