@@ -1,5 +1,5 @@
 import Section, { Skel } from './Section.jsx';
-import { resolveRERA } from '../data/rera.js';
+import { resolveRERA, RERA_LIST } from '../data/rera.js';
 
 const VERIFY_ITEMS = [
   ['Project is registered', 'For projects >500 sqm or >8 units, RERA registration is mandatory. No registration = walk away.'],
@@ -38,15 +38,15 @@ export default function Rera({ data }) {
   } else if (r.type === 'none') {
     head = (
       <div className="lrow">
-        <div className="lt"><b>No operational RERA portal</b><span>{st} has notified rules but <b>no functioning searchable RERA portal</b> (interim / central jurisdiction as of 2026). Verify approvals directly with the local planning authority and a property lawyer.</span></div>
-        <a className="btn ghost" target="_blank" rel="noopener noreferrer" href="https://www.india.gov.in/topics/housing/real-estate-regulatory-authority">Central reference ↗</a>
+        <div className="lt"><b>No RERA portal listed</b><span>The housing ministry's list shows <b>no portal for {st}</b> (checked December 2026). Verify approvals directly with the local planning authority and a property lawyer.</span></div>
+        <a className="btn ghost" target="_blank" rel="noopener noreferrer" href={RERA_LIST}>Ministry list ↗</a>
       </div>
     );
   } else {
     head = (
       <div className="lrow">
-        <div className="lt"><b>State RERA portal</b><span>{st ? `No portal mapped for ${st}.` : 'State not detected.'} Use the central reference to find your state's authority.</span></div>
-        <a className="btn" target="_blank" rel="noopener noreferrer" href="https://www.india.gov.in/topics/housing/real-estate-regulatory-authority">Find state RERA ↗</a>
+        <div className="lt"><b>State RERA portal</b><span>{st ? `No portal mapped for ${st}.` : 'State not detected.'} Use the housing ministry's list to find your state's authority.</span></div>
+        <a className="btn" target="_blank" rel="noopener noreferrer" href={RERA_LIST}>Find state RERA ↗</a>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export default function Rera({ data }) {
         ))}
       </div>
       <div className="note gap">
-        <b>No free coordinate API exists for RERA</b> <span className="inf">VERIFIED-GAP</span> — records are searchable by project on each state's portal only. Portal URLs verified 2026; confirm the domain is official before entering details.
+        <b>No free coordinate API exists for RERA</b> <span className="inf">VERIFIED-GAP</span> — records are searchable by project on each state's portal only. Addresses were compared with the housing ministry's list in December 2026. State portals are sometimes slow or down; if one does not open, try the <a href={RERA_LIST} target="_blank" rel="noopener noreferrer">ministry's list ↗</a>. Confirm the domain is official before entering details.
       </div>
     </Section>
   );

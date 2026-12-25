@@ -1,4 +1,6 @@
-/* Verified 2026 — state RERA directory */
+/* State RERA directory. Compared with the housing ministry's list in December 2026.
+   Where the two differ, the address that opened is used. Uttarakhand did not open, so it follows the ministry. */
+export const RERA_LIST = "https://rera.mohua.gov.in/real-estate-regulatory-authorities-of-states-uts.html";
 export const RERA = {
   "Karnataka":{u:"https://rera.karnataka.gov.in/",n:"K-RERA (Karnataka)",s:"https://rera.karnataka.gov.in/viewAllProjects"},
   "Maharashtra":{u:"https://maharera.maharashtra.gov.in/",n:"MahaRERA"},
@@ -20,19 +22,22 @@ export const RERA = {
   "Goa":{u:"https://rera.goa.gov.in/",n:"Goa RERA"},
   "Assam":{u:"https://rera.assam.gov.in/",n:"RERA Assam"},
   "Jharkhand":{u:"https://jharera.jharkhand.gov.in/",n:"JharRERA"},
-  "Uttarakhand":{u:"https://ukrera.org.in/",n:"RERA Uttarakhand"},
-  "Himachal Pradesh":{u:"https://hprera.in/WebSite/Home",n:"HP-RERA"},
-  "Chandigarh":{u:"https://rera.chandigarh.gov.in/",n:"RERA Chandigarh"},
+  "Uttarakhand":{u:"https://rera.uk.gov.in/",n:"RERA Uttarakhand"},
+  "Himachal Pradesh":{u:"https://hprera.nic.in/",n:"HP-RERA"},
+  "Meghalaya":{u:"https://meghrera.org.in/",n:"Meghalaya RERA"},
+  "Puducherry":{u:"https://prera.py.gov.in/",n:"PRERA (Puducherry)"},
   "Jammu and Kashmir":{u:"https://rera.jk.gov.in/",n:"JK-RERA"},
   "Tripura":{u:"https://rera.tripura.gov.in/",n:"RERA Tripura"}
 };
 /* dependent jurisdictions -> parent authority */
 export const RERA_DEP = [
   [/andaman/i, {u:"https://rera.tn.gov.in/",n:"TN-RERA (covers Andaman & Nicobar)"}],
-  [/dadra|nagar haveli|daman|diu/i, {u:"https://maharera.maharashtra.gov.in/",n:"MahaRERA (covers DNH & DD)"}]
+  [/dadra|nagar haveli|daman|diu/i, {u:"https://maharera.maharashtra.gov.in/",n:"MahaRERA (covers DNH & DD)"}],
+  [/chandigarh/i, {u:"https://rera.delhi.gov.in/",n:"Delhi RERA (covers Chandigarh)"}],
+  [/lakshadweep/i, {u:"https://rera.kerala.gov.in/",n:"K-RERA Kerala (covers Lakshadweep)"}]
 ];
-/* states/UTs with no operational searchable portal */
-export const RERA_NONE = /ladakh|lakshadweep|puducherry|meghalaya|mizoram|nagaland|arunachal|sikkim|manipur/i;
+/* states/UTs with no portal on the ministry's list */
+export const RERA_NONE = /ladakh|mizoram|nagaland|arunachal|sikkim|manipur/i;
 export function resolveRERA(state){
   if(!state) return {type:'unknown'};
   if(RERA[state]) return {type:'state',...RERA[state]};

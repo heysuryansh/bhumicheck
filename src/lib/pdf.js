@@ -1,11 +1,9 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { resolveRERA } from '../data/rera.js';
-import { CHECKLIST } from '../data/checklists.js';
+import { resolveRERA, RERA_LIST } from '../data/rera.js';
+import { CHECKLIST, SITE_VISIT, clKey } from '../data/checklists.js';
 import { mpXyzFor } from '../data/masterplans.js';
 import { dist } from './geo.js';
-
-const clKey = (tab, gi, ii) => `${tab}-${gi}-${ii}`;
 
 export function generatePDF(data, activeTab, clState) {
   if (!data.lat) { alert('Mark a location first.'); return; }
@@ -124,8 +122,8 @@ export function generatePDF(data, activeTab, clState) {
   const rr = resolveRERA(a.state);
   const reraTxt = rr.type === 'state' ? `${rr.n} — ${rr.s || rr.u}` :
     rr.type === 'dependent' ? `${rr.n} — ${rr.u}` :
-    rr.type === 'none' ? `No operational portal for ${a.state} (verify with local authority)` :
-    'See india.gov.in RERA reference';
+    rr.type === 'none' ? `No portal listed for ${a.state} (verify with the local planning authority)` :
+    `Find your state's portal: ${RERA_LIST}`;
   table({
     startY: y, margin: { left: M, right: M }, theme: 'grid', styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 2 },
     columnStyles: { 0: { fontStyle: 'bold', fillColor: SOFT, cellWidth: 40 } },
@@ -139,24 +137,28 @@ export function generatePDF(data, activeTab, clState) {
     ]
   });
 
-  // 07 checklist (active tab, with ticks)
-  doc.addPage(); y = 20;
-  heading('07', activeTab === 'resident' ? 'Document Checklist — Resident Buyer' : 'Document Checklist — NRI Buyer');
-  const cdata = CHECKLIST[activeTab]; const rows = [];
-  cdata.forEach((grp, gi) => {
-    rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: [237, 237, 237], textColor: INK, fontStyle: 'bold' } }]);
-    grp.items.forEach((it, ii) => {
-      const on = clState[clKey(activeTab, gi, ii)];
-      rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), it.d]);
+  // 07 + 08 checklists, with ticks. The site visit list always prints: it is the page you carry.
+  const checklist = (num, title, list, groups, cols, pad = 1.8) => {
+    doc.addPage(); y = 20;
+    heading(num, title);
+    const rows = [];
+    groups.forEach((grp, gi) => {
+      rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: [237, 237, 237], textColor: INK, fontStyle: 'bold' } }]);
+      grp.items.forEach((it, ii) => {
+        const on = clState[clKey(list, gi, ii)];
+        rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), it.d]);
+      });
     });
-  });
-  autoTable(doc, {
-    startY: y, margin: { left: M, right: M }, theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, valign: 'top' },
-    columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT } },
-    head: [['', 'Document', 'Why it matters']], headStyles: { fillColor: INK }, body: rows
-  });
-  y = doc.lastAutoTable.finalY + 6;
+    autoTable(doc, {
+      startY: y, margin: { left: M, right: M }, theme: 'grid',
+      styles: { font: 'helvetica', fontSize: 8, cellPadding: pad, valign: 'top' },
+      columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT } },
+      head: [['', ...cols]], headStyles: { fillColor: INK }, body: rows
+    });
+    y = doc.lastAutoTable.finalY + 6;
+  };
+  checklist('07', activeTab === 'resident' ? 'Document Checklist — Resident Buyer' : 'Document Checklist — NRI Buyer', activeTab, CHECKLIST[activeTab], ['Document', 'Why it matters']);
+  checklist('08', 'Site Visit Checklist', 'visit', SITE_VISIT, ['Check', 'What to do'], 1.4);
 
   // disclaimer + page numbers
   doc.setFontSize(7.5); doc.setTextColor(...FAINT);

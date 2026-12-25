@@ -6,7 +6,7 @@
 
 Opens in your browser. Nothing to install, no sign-up.
 
-**Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get an eight-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, and interactive resident/NRI document checklists — with a print-grade PDF export.
+**Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get a nine-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, interactive resident/NRI document checklists, and a site visit checklist — with a print-grade PDF export.
 
 Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
 
@@ -19,7 +19,7 @@ Built on **official / open data only**, with strict epistemic honesty: every der
 - **One slow source never blocks the report.** Each section loads on its own, and a failed one offers a retry.
 
 ## Stack
-React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
+React 19 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
 
 **What leaves your browser:** the coordinates you mark or search go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
 
@@ -33,7 +33,7 @@ React 18 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tr
 | Urban land-use at pin | ISRO Bhuvan **NUIS 1:10k** GetFeatureInfo (NCR, UP, Punjab, Mohali, Mizoram) |
 | Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
 | Master-plan rasters (27 cities) | V. Phadke's open [Master Plan Viewer](https://datsvarun.github.io/master-plan-viewer/) (link-out) |
-| RERA | 25 verified state/UT portal directory (no API exists — link-out) |
+| RERA | 26 state/UT portals covering 30 of 36 states and UTs, compared with the [housing ministry's list](https://rera.mohua.gov.in/real-estate-regulatory-authorities-of-states-uts.html) in Dec 2026 (no API exists — link-out) |
 
 ## Run
 ```bash
@@ -48,6 +48,9 @@ npm run build      # dist/ → deploy anywhere static (Vercel/Netlify/Pages)
 - Master-plan overlays are **community-georeferenced** government sheets; positional error of tens of metres is possible. Always confirm the zone of your exact survey number on the authority's notified plan.
 - NUIS classes are **existing** land use as surveyed — not the proposed statutory zone.
 - Nothing here is legal, financial or title advice.
+
+## Credits
+The idea for the site visit checklist came from [PropOps](https://github.com/himanshudongre/propops), an open-source toolkit for home buyers. The items here are written for BhūmiCheck.
 
 ## License
 MIT (code). Data remains under its respective source licenses.

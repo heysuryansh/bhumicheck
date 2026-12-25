@@ -9,6 +9,7 @@ import Connectivity from './components/Connectivity.jsx';
 import Zoning from './components/Zoning.jsx';
 import Rera from './components/Rera.jsx';
 import DocChecklist from './components/DocChecklist.jsx';
+import SiteVisit from './components/SiteVisit.jsx';
 import Sources from './components/Sources.jsx';
 
 const CL_LS_KEY = 'bhumicheck-checklist-v1';
@@ -135,7 +136,7 @@ export default function App() {
             <div className="empty">
               <div className="ico">⌖</div>
               <h2>No location marked yet</h2>
-              <p>Drop a pin on the map or search a place to generate a full insights dossier — livability, environment, risk flags, connectivity, plus RERA and the complete document checklist for resident &amp; NRI buyers.</p>
+              <p>Drop a pin on the map or search a place to generate a full insights dossier — livability, environment, risk flags, connectivity, plus RERA, the complete document checklist for resident &amp; NRI buyers, and a site visit checklist.</p>
             </div>
           ) : (
             <div>
@@ -156,6 +157,7 @@ export default function App() {
               <Zoning data={data} xyz={xyz} cogs={cogs} />
               <Rera data={data} />
               <DocChecklist activeTab={activeTab} setActiveTab={setActiveTab} clState={clState} setClState={setClState} />
+              <SiteVisit clState={clState} setClState={setClState} />
               <Sources />
             </div>
           )}

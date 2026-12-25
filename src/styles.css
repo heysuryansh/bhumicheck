@@ -217,3 +217,5 @@ body{font-variant-numeric:tabular-nums}
 .leaflet-bar a{color:var(--ink)!important}
 .paper-table th{background:var(--line-soft);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+
+.note a{color:var(--ink);text-underline-offset:2px}

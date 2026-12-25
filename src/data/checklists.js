@@ -1,3 +1,6 @@
+/* storage key for one tick; shared by the page and the PDF */
+export const clKey = (list, gi, ii) => `${list}-${gi}-${ii}`;
+
 export const CHECKLIST = {
   resident:[
     {g:"Title & ownership chain",items:[
@@ -48,3 +51,38 @@ export const CHECKLIST = {
     ]}
   ]
 };
+
+/* What to check in person. Section numbers refer to the RERA Act, 2016. */
+export const SITE_VISIT = [
+  {g:"Before you go",items:[
+    {t:"Carry the floor plan, RERA number and a tape measure",d:"You will compare the flat with the paper, not with the brochure.",c:false},
+    {t:"Plan two visits at different times",d:"One at weekday rush hour, one in the evening or at the weekend. Traffic, noise and water supply change through the day.",c:false},
+    {t:"Go once during or just after rain, if you can",d:"Seepage, blocked drains and waterlogged roads show up then.",c:false}
+  ]},
+  {g:"The area",items:[
+    {t:"Low ground, drains and lakes nearby",d:"Walk around the plot. Ask neighbours how high the water came in the last few monsoons.",c:true},
+    {t:"Approach road",d:"Check its width, and whether there is only one way in. A fire engine should be able to reach the building.",c:false},
+    {t:"Noise, smell and power lines",d:"Stand still for ten minutes. Look for railway lines, highways, factories, garbage dumps and overhead high-tension lines.",c:false},
+    {t:"The walk home after dark",d:"Check street lights, how busy the road is, and phone signal to the nearest bus stop, metro or shop.",c:false}
+  ]},
+  {g:"The building and the flat",items:[
+    {t:"Carpet area matches the papers",d:"Measure the rooms. Compare with the carpet area in the agreement, not the super built-up area.",c:true},
+    {t:"Construction stage matches the RERA portal",d:"If it is still being built, compare what you see with the progress the builder has declared.",c:true},
+    {t:"Damp, cracks and hollow tiles",d:"Look at ceilings, outer walls and bathrooms. Fresh paint in one patch can hide seepage.",c:false},
+    {t:"Taps, drains, switches, doors and windows",d:"Try all of them. Check water pressure with two taps open.",c:false},
+    {t:"Light, air and the empty plot next door",d:"Open the windows. Ask what can be built beside you, because it may block the view and the light.",c:false},
+    {t:"Lifts, power backup and fire exits",d:"See them working. Check that the stairs are clear and the extinguishers are in date.",c:false},
+    {t:"Your parking space",d:"Ask to be shown the exact slot, and check that a car fits.",c:false}
+  ]},
+  {g:"Ask people who live there",items:[
+    {t:"Was possession on time, and as promised?",d:"Speak to at least three residents without the sales staff. For a new project, visit one the builder has finished.",c:true},
+    {t:"Water, power and maintenance charges",d:"Ask how many hours water comes, how often tankers are called, and what they pay each month.",c:true},
+    {t:"Repairs and disputes",d:"Ask if the builder fixes defects, if the residents' association runs the building, and if there is any case against the builder.",c:false}
+  ]},
+  {g:"Ask the builder or seller",items:[
+    {t:"The full price in writing",d:"Every charge: parking, floor rise, club, deposits, maintenance, GST, stamp duty and registration.",c:true},
+    {t:"Copies of the approvals and title papers",d:"RERA certificate, sanctioned plan, title documents and the commencement or occupancy certificate. Use the checklist in section 07.",c:true},
+    {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Show the draft to your lawyer.",c:true},
+    {t:"Possession date, delay interest and repairs",d:"Get the date in writing. RERA gives you interest for delay (Section 18) and free repair of defects reported within five years of possession (Section 14(3)).",c:false}
+  ]}
+];
