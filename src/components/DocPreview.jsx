@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { SPECIMENS } from '../data/specimens.js';
 import { t } from '../lib/i18n.js';
+import Icon from './Icon.jsx';
 
 /* The paper itself stays in English, as a sample */
 function Paper({ s }) {
@@ -59,7 +60,7 @@ export default function DocPreview({ id, onClose }) {
       <div className="docprev-bar">
         <h2 id="docprev-h">{t(s.title)}</h2>
         <button className="docprev-close" onClick={close} aria-label={t('Close')}>
-          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+          <Icon name="close" />
         </button>
       </div>
       <div className="docprev-body">

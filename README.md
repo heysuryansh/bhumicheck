@@ -81,6 +81,8 @@ npm run check:hindi  # lists English text that has no Hindi yet
 ## Credits
 The ideas for the site visit checklist, the agreement red flags, and the builder, cost and after-booking sections came from [PropOps](https://github.com/himanshudongre/propops) (MIT), an open-source toolkit for home buyers. The text and code here are our own.
 
+The icons are from [Lucide](https://lucide.dev) (ISC).
+
 To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License

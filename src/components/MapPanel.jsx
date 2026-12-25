@@ -60,7 +60,7 @@ export default function MapPanel({ pt, onPick, places, overlays, shown, setShown
     places.forEach(p => {
       const el = document.createElement('span'); // map data is untrusted text, so never pass it as HTML
       el.textContent = `${p.name} (${p.one})`;
-      L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#6B2FA0', fillOpacity: 1 }).bindTooltip(el).addTo(dots);
+      L.circleMarker([p.lat, p.lon], { radius: 7, weight: 2, fillOpacity: 1, className: 'dot' }).bindTooltip(el).addTo(dots);
     });
   }, [places]);
 

@@ -54,7 +54,7 @@ const STOREY = 22;
 const FLOORS = [0, 1, 2, 3].map(k => box(6.35, 6.35, 1.9, 1.9, STOREY, MINT, k * STOREY) + windows(6.35, 6.35, 1.9, 1.9, k * STOREY + 6, 10, 3, '#3A1552'));
 const [px, py] = at(7.3, 7.3), [cx, cy] = at(9.05, 6.75), [dx, dy] = at(6.75, 9.1);
 const COINS = [0, 1, 2, 3, 4].map(k => `<path d="M${cx - 19} ${cy - k * 9}v-8h38v8a19 9.5 0 0 1 -38 0z" fill="#C98A1E"/><ellipse cx="${cx}" cy="${cy - k * 9 - 8}" rx="19" ry="9.5" fill="#FFD27A"/>`
-  + (k === 4 ? `<text x="${cx}" y="${cy - k * 9 - 3}" text-anchor="middle" font-size="15" font-weight="700" fill="#7A5200">₹</text>` : ''));
+  + (k === 4 ? `<text x="${cx}" y="${cy - k * 9 - 3}" text-anchor="middle" font-size="15" font-weight="600" fill="#7A5200">₹</text>` : ''));
 /* Where the two nearby places stand: the end of the line, and the label above the roof */
 const SPOTS = { school: [2.6, 3.9, at(2.6, 3.3, 26)], hospital: [7.6, 3.9, at(7.6, 3.2, 40)] };
 const route = (x, y) => { const [c, d] = at(x, y); return `M${px} ${py}Q${(px + c) / 2} ${Math.min(py, d) - 30} ${c} ${d}`; };

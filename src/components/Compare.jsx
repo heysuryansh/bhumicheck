@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { t, locale } from '../lib/i18n.js';
+import Icon from './Icon.jsx';
 import { placeText, warningsFor, warningLine, amenityRows } from '../lib/report.js';
 import { costFor, inWords } from '../lib/cost.js';
 import { fmtKm } from '../lib/geo.js';
@@ -46,7 +47,7 @@ export default function Compare({ places, buyer, purpose, ids, onOpen, onRemove,
       <div className="docprev-bar">
         <h2 id="compare-h">{t('Compare places')}</h2>
         <button className="docprev-close" onClick={close} aria-label={t('Close')}>
-          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+          <Icon name="close" />
         </button>
       </div>
       <div className="docprev-body">

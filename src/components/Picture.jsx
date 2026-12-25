@@ -48,7 +48,7 @@ export default function Picture({ data, ticks, cost, buyer, purpose, ids, next, 
     has('air') && [t('Air today'), data.A === undefined ? wait : aqi == null ? none : `${aqiClass(aqi)[1]} (${aqi})`],
     ...(priced ? [[cost.missing ? t('Cost so far') : t('Full cost'), inWords(cost.total)]] : []),
     sum.total > 0 && [t('Checks done'), <>{t('{done} of {total}', sum)} <span className="saved-here">{t('Saved on this device only.')}</span></>],
-    [t('Next step'), step ? <button className="btn no-print" onClick={() => goTo(at)}>{step}</button> : wait]
+    [t('Next step'), step ? <button className="btn main no-print" onClick={() => goTo(at)}>{step}</button> : wait]
   ].filter(Boolean);
   return (
     <div className="picture">

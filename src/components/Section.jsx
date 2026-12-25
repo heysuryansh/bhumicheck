@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import { t } from '../lib/i18n.js';
+import Icon from './Icon.jsx';
 
 /* The ids of the sections that start open. The others are folded, so a long report stays short. */
 export const OpenSections = createContext([]);
@@ -34,28 +35,24 @@ export const Loading = ({ children }) => (
 
 export const Failed = ({ children, onRetry }) => (
   <div className="failed">
-    <AlertIcon />
+    <Icon name="alert" />
     <span>{children}</span>
-    {onRetry && <button className="btn ghost small no-print" onClick={onRetry}>{t('Try again')}</button>}
+    {onRetry && <button className="btn ghost no-print" onClick={onRetry}>{t('Try again')}</button>}
   </div>
-);
-
-export const AlertIcon = () => (
-  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5zM12 10v4.5M12 17.2v.3" /></svg>
 );
 
 /* Link to another site. It opens in a new tab, and says so. */
 export const Ext = ({ href, className = '', children }) => (
   <a className={className} href={href} target="_blank" rel="noopener noreferrer">
     {children}
-    <svg className="icon ext" viewBox="0 0 24 24" role="img" aria-label={t('(opens in a new tab)')}><path d="M8 5h11v11M19 5 6 18" /></svg>
+    <Icon name="external" className="ext" label={t('(opens in a new tab)')} />
   </a>
 );
 
 /* A finding or task with an optional button */
 export const Row = ({ title, action, warn, children }) => (
   <div className={`row ${warn ? 'warn' : ''}`}>
-    {warn && <AlertIcon />}
+    {warn && <Icon name="alert" />}
     <div className="row-text"><h4>{title}</h4><p>{children}</p></div>
     {action}
   </div>
