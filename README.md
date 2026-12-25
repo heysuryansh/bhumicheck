@@ -1,6 +1,6 @@
-# BhūmiCheck
+# <img src="public/logo.svg" alt="" width="44" height="44" align="center"> BhūmiCheck
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: check a place before you decide. A report for Kharadi, Pune, with the map, a picture of the place, warnings, what is nearby and the air."></picture>
+[![BhūmiCheck: check a place before you decide. Two phones show the start page, which asks why you are checking, and a list of hospitals, schools and banks near a place.](docs/bhumicheck-cover-16x9.png)](https://heysuryansh.github.io/bhumicheck/)
 
 ### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
 
@@ -23,6 +23,10 @@ Opens in your browser. Nothing to install, no sign-up.
 | **Just exploring** | Risks, nearby places, air and the planning office |
 
 "Show everything" opens the rest at any time. The whole site can be read in Hindi, and the PDF is in English.
+
+![Know which papers to ask for. Two phones show the documents checklist, with the ownership papers marked "Must have", and the site visit checklist.](docs/bhumicheck-checklists-16x9.png)
+
+![Know the full cost first. Two phones show the price form and the total: a home of 85 lakh rupees costs 95.62 lakh with stamp duty and registration.](docs/bhumicheck-cost-16x9.png)
 
 ## Design decisions
 
