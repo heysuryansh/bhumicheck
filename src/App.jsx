@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities, fetchNUIS } from './lib/api.js';
+import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities } from './lib/api.js';
 import { placeText, heightOf, warningsFor, amenityRows } from './lib/report.js';
 import { loadSaved, storeSaved, findSaved, setTick, takeOldTicks } from './lib/saved.js';
 import { aqiClass, fmtKm } from './lib/geo.js';
-import { mpXyzFor, mpCogFor } from './data/masterplans.js';
+import { mpXyzFor, mpCogFor, landuseFor } from './data/masterplans.js';
 import { resolveRERA } from './data/rera.js';
 import SearchBox from './components/SearchBox.jsx';
 import MapPanel from './components/MapPanel.jsx';
@@ -27,7 +27,7 @@ const scrollMode = () => (window.matchMedia('(prefers-reduced-motion:reduce)').m
 
 export default function App() {
   const [pt, setPt] = useState(null);       // {lat, lon, label}
-  const [data, setData] = useState(null);   // pt + gen, P, W, A, T, AM, nuis. undefined = loading, null = failed
+  const [data, setData] = useState(null);   // pt + gen, P, W, A, T, AM. undefined = loading, null = failed
   const [query, setQuery] = useState('');
   const [buyer, setBuyer] = useState('resident');
   const [saved, setSaved] = useState(loadSaved);
@@ -41,7 +41,7 @@ export default function App() {
   function load(key, at, mySeq) {
     const set = v => { if (seq.current === mySeq) setData(d => (d ? { ...d, [key]: v } : d)); };
     set(undefined);
-    return LOADERS[key](at.lat, at.lon).then(v => { set(v ?? null); return v; }, () => { set(null); return null; });
+    LOADERS[key](at.lat, at.lon).then(v => set(v ?? null), () => set(null));
   }
 
   useEffect(() => {
@@ -50,10 +50,7 @@ export default function App() {
     setPdfError(false);
     if (!pt) { setData(null); return; }
     setData({ ...pt, gen: new Date() });
-    for (const k of ['W', 'A', 'T', 'AM']) load(k, pt, mySeq);
-    load('P', pt, mySeq)
-      .then(P => fetchNUIS(pt.lat, pt.lon, P?.address?.state)).catch(() => null)
-      .then(n => { if (seq.current === mySeq) setData(d => (d ? { ...d, nuis: n } : d)); });
+    for (const k of Object.keys(LOADERS)) load(k, pt, mySeq);
     if (isPhone()) setTimeout(() => reportRef.current?.scrollIntoView({ behavior: scrollMode(), block: 'start' }), 200);
   }, [pt]);
 
@@ -100,8 +97,11 @@ export default function App() {
   const cogs = pt ? mpCogFor(pt.lat, pt.lon) : [];
   const state = text?.state;
   const overlays = useMemo(() => [
-    ...(xyz ? [{ id: 'plan', label: `Show ${xyz[0]}`, url: xyz[1] }] : []),
-    ...(state === 'Karnataka' ? [{ id: 'landuse', label: 'Show current land use (ISRO)' }] : [])
+    ...(xyz ? [{ id: 'plan', label: `Show ${xyz[0]}`, src: xyz[1] }] : []),
+    ...(landuseFor(state) ? [{
+      id: 'landuse', label: 'Show forest and built-up land (ISRO)', src: landuseFor(state),
+      key: 'Green is forest and beige is built-up. Uncoloured land is neither. This is how the land was used when surveyed, not the legal zone.'
+    }] : [])
   ], [xyz, state]);
   const am = data?.AM;
   const places = useMemo(() => amenityRows(data).flatMap(r => r.nearest.map(p => ({ ...p, one: r.one }))), [am]);

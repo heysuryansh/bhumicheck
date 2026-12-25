@@ -1,8 +1,8 @@
-import Section, { Loading, Ext, Row } from './Section.jsx';
+import Section, { Ext, Row } from './Section.jsx';
 
 /* Home pages of the planning authorities, so the button names the authority and not a plan */
 const AUTHORITIES = [
-  [/^(bengaluru|bangalore)/i, 'https://bdabangalore.org/', 'Bangalore Development Authority'],
+  [/^(bengaluru|bangalore)/i, 'https://bdakarnataka.in/', 'Bangalore Development Authority'],
   [/delhi/i, 'https://dda.gov.in/', 'Delhi Development Authority'],
   [/^mumbai/i, 'https://mcgm.gov.in/', 'Mumbai municipal corporation'],
   [/^hyderabad/i, 'https://www.hmda.gov.in/', 'Hyderabad development authority (HMDA)'],
@@ -30,12 +30,6 @@ export default function Zoning({ data, xyz, cogs, onShowPlan }) {
       {cogs.length > 0 && (
         <Row title="Master plan scans for this area" action={<Ext className="btn ghost" href="https://datsvarun.github.io/master-plan-viewer/">Open plan viewer</Ext>}>
           {cogs.join(', ')}.
-        </Row>
-      )}
-      {data.nuis === undefined && data.P !== null && <Loading>Looking up current land use…</Loading>}
-      {data.nuis && (
-        <Row title={`Current land use: ${data.nuis.cls}`}>
-          From an ISRO survey of how the land is used today. It is not the legal zone.
         </Row>
       )}
     </Section>

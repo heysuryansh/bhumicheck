@@ -72,7 +72,6 @@ export function buildPDF(data, buyer, ticks) {
   const r = resolveRERA(place.state);
   facts([
     ['Zone', 'Confirm the zone of your survey number with the planning office, in writing.'],
-    ...(data.nuis ? [['Current land use', `${data.nuis.cls}. From an ISRO survey. It is not the legal zone.`]] : []),
     ['RERA portal', r.n ? `${r.n}: ${r.s || r.u}` : r.type === 'none' ? `${place.state} has no portal. Check with the planning office.` : `Find your state's portal: ${RERA_LIST}`]
   ]);
 

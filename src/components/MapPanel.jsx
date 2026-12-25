@@ -10,14 +10,13 @@ const pinIcon = () => L.divIcon({
 });
 
 const LAYERS = {
-  // ISRO Bhuvan land use for Karnataka. Host and layer verified 02-Jul-2026.
-  landuse: () => L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
-    layers: 'basemap:KA_LULC', format: 'image/png', transparent: true, opacity: 0.55, attribution: '© NRSC / ISRO Bhuvan'
+  landuse: layer => L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
+    layers: layer, format: 'image/png', transparent: true, opacity: 0.6, attribution: '© NRSC / ISRO Bhuvan'
   }),
   plan: url => L.tileLayer(url, { maxZoom: 19, opacity: 0.75, attribution: 'Plan: planning authority, placed by Mapwarper' })
 };
 
-/* overlays: [{id, label, url?}] for this place. shown: {id: true} */
+/* overlays: [{id, label, src, key?}] for this place. shown: {id: true} */
 export default function MapPanel({ pt, onPick, places, overlays, shown, setShown }) {
   const elRef = useRef(null), mapRef = useRef(null), markerRef = useRef(null), dotsRef = useRef(null);
   const pickRef = useRef(onPick);
@@ -66,7 +65,7 @@ export default function MapPanel({ pt, onPick, places, overlays, shown, setShown
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const on = overlays.filter(o => shown[o.id]).map(o => LAYERS[o.id](o.url).addTo(map));
+    const on = overlays.filter(o => shown[o.id]).map(o => LAYERS[o.id](o.src).addTo(map));
     return () => on.forEach(l => l.remove());
   }, [overlays, shown]);
 
@@ -75,10 +74,13 @@ export default function MapPanel({ pt, onPick, places, overlays, shown, setShown
     <>
       <div id="map" ref={elRef} role="region" aria-label="Map" />
       {overlays.map(o => (
-        <label className="layer" key={o.id}>
-          <input type="checkbox" checked={!!shown[o.id]} onChange={e => setShown(s => ({ ...s, [o.id]: e.target.checked }))} />
-          {o.label}
-        </label>
+        <div key={o.id}>
+          <label className="layer">
+            <input type="checkbox" checked={!!shown[o.id]} onChange={e => setShown(s => ({ ...s, [o.id]: e.target.checked }))} />
+            {o.label}
+          </label>
+          {shown[o.id] && o.key && <p className="hint">{o.key}</p>}
+        </div>
       ))}
     </>
   );

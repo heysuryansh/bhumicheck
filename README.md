@@ -28,8 +28,7 @@ React 19 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tr
 | Weather · AQI | Open-Meteo + CAMS (CC-BY-NC 4.0) |
 | Land height, dips, distance to the sea | Open-Meteo elevation, at 37 points within 2 km |
 | Amenities ≤2.5 km | Overpass API, with Nominatim as the fallback when Overpass is busy |
-| Indicative LULC (Karnataka) | ISRO Bhuvan WMS `basemap:KA_LULC` |
-| Urban land-use at pin | ISRO Bhuvan **NUIS 1:10k** GetFeatureInfo (NCR, UP, Punjab, Mohali, Mizoram). In December 2026 the server stopped allowing browser requests, so this row is hidden until it does |
+| Forest and built-up land | ISRO Bhuvan WMS `basemap:*_LULC`, drawn on the map in 31 states and UTs |
 | Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
 | Master-plan rasters (27 cities) | V. Phadke's open [Master Plan Viewer](https://datsvarun.github.io/master-plan-viewer/) (link-out) |
 | RERA | 26 state/UT portals covering 30 of 36 states and UTs, compared with the [housing ministry's list](https://rera.mohua.gov.in/real-estate-regulatory-authorities-of-states-uts.html) in Dec 2026 (no API exists — link-out) |
@@ -45,7 +44,7 @@ npm run build      # dist/ → deploy anywhere static (Vercel/Netlify/Pages)
 - Open-Meteo is **CC-BY-NC** — fine for this free tool; self-host their stack for commercial use.
 - Nominatim/Overpass are public shared services (≤1 req/s etiquette). Heavy traffic → self-host.
 - Master-plan overlays are **community-georeferenced** government sheets; positional error of tens of metres is possible. Always confirm the zone of your exact survey number on the authority's notified plan.
-- NUIS classes are **existing** land use as surveyed — not the proposed statutory zone.
+- The ISRO layer shows how land was used when surveyed, not the legal zone.
 - Nothing here is legal, financial or title advice.
 
 ## Credits

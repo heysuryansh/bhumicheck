@@ -1,5 +1,4 @@
 /* Live, free, key-less endpoints. Nominatim usage policy: at most 1 request a second, no bulk use. */
-import { NUIS_BY_STATE } from '../data/masterplans.js';
 import { dist } from './geo.js';
 
 async function getJSON(url, ms = 12000) {
@@ -85,29 +84,6 @@ async function amenitiesNominatim(lat, lon) {
 
 export async function fetchAmenities(lat, lon) {
   return (await amenitiesOverpass(lat, lon)) || amenitiesNominatim(lat, lon);
-}
-
-/* ISRO Bhuvan NUIS 1:10k urban land use, read at one point.
-   This is existing land use, NOT the proposed legal zone. Verified live 02-Jul-2026. */
-export async function fetchNUIS(lat, lon, state) {
-  const hit = NUIS_BY_STATE.find(x => x[0].test(state || ''));
-  if (!hit) return null;
-  const d = 0.02, bbox = [lon - d, lat - d, lon + d, lat + d].join(',');
-  for (const layer of hit[1]) {
-    try {
-      const u = 'https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=' + layer +
-        '&QUERY_LAYERS=' + layer + '&SRS=EPSG:4326&BBOX=' + bbox +
-        '&WIDTH=101&HEIGHT=101&X=50&Y=50&INFO_FORMAT=application/json&FEATURE_COUNT=1';
-      const j = await getJSON(u, 9000);
-      const p = j.features && j.features[0] && j.features[0].properties;
-      if (p) {
-        const cls = p.LU_Class || p.lu_class || p.LANDUSE || p.landuse || p.CLASS ||
-          Object.values(p).find(v => typeof v === 'string');
-        if (cls) return { cls: String(cls), layer };
-      }
-    } catch { /* try next layer */ }
-  }
-  return null;
 }
 
 const KIND = { highway: 'Road', railway: 'Station', boundary: 'Area', place: 'Area', landuse: 'Area' };
