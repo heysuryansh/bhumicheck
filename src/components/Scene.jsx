@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { t } from '../lib/i18n.js';
 
 /* Isometric drawing: x runs down-right, y runs down-left, z is up. One unit is 30 by 15. */
 const at = (x, y, z = 0) => [320 + (x - y) * 30, 95 + (x + y) * 15 - z];
@@ -82,51 +81,49 @@ function Label({ x, y, children }) {
   );
 }
 
-/* The picture. With no `live` it is the loop on the start page. With `live` it stands still and shows this place:
+/* The picture of one place. The start page draws the same town in 3D, see lib/scene3d.js, and shows this one until then:
    {water, school, hospital, clouds: 0-3, air, floors: 0-4, cost, ticks: 0-3 or null}. Anything not known is left out. */
 export default function Scene({ live }) {
-  const floors = live ? live.floors : 4;
-  const near = live ? { school: live.school, hospital: live.hospital } : { school: t('School'), hospital: t('Hospital') };
+  const { floors } = live;
   return (
-    <svg className={live ? 'scene is-live' : 'scene is-loop'} viewBox="0 0 640 424" aria-hidden="true">
+    <svg className="scene" viewBox="0 0 640 424" aria-hidden="true">
       <Art html={LAND} />
-      <Art html={CAR} className="car" />
+      <Art html={CAR} transform="translate(45 22.5)" />
       <Art html={LAKE} />
       <clipPath id="flood-area" dangerouslySetInnerHTML={{ __html: FLOOD_AREA }} />
-      <g clipPath="url(#flood-area)"><Art html={FLOOD} className={`flood ${live?.water ? 'is-up' : ''}`} /></g>
-      <Art html={WAVES} className="wave" stroke="#CDEBFA" strokeWidth="2.5" strokeLinecap="round" />
+      <g clipPath="url(#flood-area)"><Art html={FLOOD} className={`flood ${live.water ? 'is-up' : ''}`} /></g>
+      <Art html={WAVES} stroke="#CDEBFA" strokeWidth="2.5" strokeLinecap="round" />
       <Art html={FENCE} />
-      <ellipse className="ring" cx={px} cy={py} rx="62" ry="31" fill="none" stroke="#1DBF7C" strokeWidth="4" />
 
       {FLOORS.slice(0, floors).map((f, k) => <Art key={k} html={f} className="floor" style={{ '--k': k }} />)}
-      {(!live || live.cost) && COINS.map((c, k) => <Art key={k} html={c} className="coin" style={{ '--k': k }} />)}
-      {(!live || live.ticks != null) && (
+      {live.cost && COINS.map((c, k) => <Art key={k} html={c} className="coin" style={{ '--k': k }} />)}
+      {live.ticks != null && (
         <g className="sheet">
           <rect x={dx - 22} y={dy - 62} width="50" height="62" rx="4" fill="#fff" stroke="#1B0529" strokeWidth="2" />
           {[0, 1, 2].map(k => (
             <g key={k} fill="none" strokeLinecap="round" strokeLinejoin="round">
               <path d={`M${dx + 2} ${dy - 48 + k * 17}h18`} stroke="#B7A5C8" strokeWidth="4" />
-              {(!live || k < live.ticks) && <path className="tick" style={{ '--k': k }} d={`M${dx - 15} ${dy - 48 + k * 17}l4 4 7-8`} stroke="#1F6B47" strokeWidth="3" />}
+              {k < live.ticks && <path className="tick" style={{ '--k': k }} d={`M${dx - 15} ${dy - 48 + k * 17}l4 4 7-8`} stroke="#1F6B47" strokeWidth="3" />}
             </g>
           ))}
         </g>
       )}
 
-      <g className="st" style={{ '--i': 1 }}>
-        {Object.entries(SPOTS).map(([k, [x, y, [lx, ly]]]) => near[k] && (
+      <g>
+        {Object.entries(SPOTS).map(([k, [x, y, [lx, ly]]]) => live[k] && (
           <g key={k}>
-            <path className="route" d={route(x, y)} fill="none" stroke="#7AF1B7" strokeWidth="3" strokeLinecap="round" />
-            <Label x={lx} y={ly}>{near[k]}</Label>
+            <path strokeDasharray="5 7" d={route(x, y)} fill="none" stroke="#7AF1B7" strokeWidth="3" strokeLinecap="round" />
+            <Label x={lx} y={ly}>{live[k]}</Label>
           </g>
         ))}
       </g>
-      <g className="pin" style={live && { transform: `translateY(${-floors * STOREY - (floors ? 4 : 0)}px)` }}>
+      <g className="pin" style={{ transform: `translateY(${-floors * STOREY - (floors ? 4 : 0)}px)` }}>
         <path transform={`translate(${px - 21} ${py - 57}) scale(1.4)`} d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z" fill="#1B0529" stroke="#fff" strokeWidth="2" />
         <circle cx={px} cy={py - 36.7} r="7.7" fill="#7AF1B7" />
       </g>
-      <g className="st" style={{ '--i': 2 }}><Art html={CLOUDS.slice(0, live ? live.clouds : 3).join('')} className="haze" opacity=".9" /></g>
-      {live?.air && <Label x={110} y={70}>{live.air}</Label>}
-      {live?.cost && <Label x={cx + 60} y={cy - 62}>{live.cost}</Label>}
+      <Art html={CLOUDS.slice(0, live.clouds).join('')} opacity=".9" />
+      {live.air && <Label x={110} y={70}>{live.air}</Label>}
+      {live.cost && <Label x={cx + 60} y={cy - 62}>{live.cost}</Label>}
     </svg>
   );
 }

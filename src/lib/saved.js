@@ -2,7 +2,9 @@
    [{lat, lon, name, ticks: {key: true}, cost?: {price, building, ...}, stage?, facts?}]
    facts = kept for comparing, see snapshot() in report.js. */
 import { dist } from './geo.js';
+import { purposeOf } from '../data/stages.js';
 
+const PURPOSE_KEY = 'bhumicheck-purpose';
 const KEY = 'bhumicheck-places-v2', OLD_KEY = 'bhumicheck-checklist-v1';
 
 export function loadSaved() {
@@ -11,6 +13,14 @@ export function loadSaved() {
 
 export function storeSaved(list) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* private mode */ }
+}
+
+/* Why this reader checks places: buying, renting and so on. Kept for all places, unlike the ticks. */
+export function loadPurpose() {
+  try { return purposeOf(localStorage.getItem(PURPOSE_KEY))?.id; } catch { return undefined; }
+}
+export function storePurpose(id) {
+  try { localStorage.setItem(PURPOSE_KEY, id); } catch { /* private mode */ }
 }
 
 /* Default answers do not count as a start */
@@ -28,7 +38,7 @@ export function setTick(list, pt, name, key, on) {
 export const setCost = (list, pt, name, cost) =>
   save(list, pt, name, { cost: started(cost) ? cost : undefined });
 
-/* Where the buyer is with this place. The first stage is the default, so it is not stored. */
+/* How far a buyer is with this place. The first stage is the default, so it is not stored. */
 export const setStage = (list, pt, name, stage) => save(list, pt, name, { stage: stage === 'looking' ? undefined : stage });
 
 export const COMPARE_MAX = 3;

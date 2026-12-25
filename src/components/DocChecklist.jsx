@@ -11,7 +11,7 @@ export default function DocChecklist({ buyer, setBuyer, ticks, onTick }) {
   return (
     <Section id="documents" title={t('Documents to collect')}>
       <fieldset className="segmented">
-        <legend>{t('Who is buying?')}</legend>
+        <legend>{t('Who is the buyer?')}</legend>
         {[['resident', t('Living in India')], ['nri', t('NRI or OCI')]].map(([v, l]) => (
           <label key={v}><input type="radio" name="buyer" value={v} checked={buyer === v} onChange={() => setBuyer(v)} /><span>{l}</span></label>
         ))}

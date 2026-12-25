@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import * as lists from '../src/data/checklists.js';
 import { SPECIMENS } from '../src/data/specimens.js';
-import { STAGES } from '../src/data/stages.js';
+import { STAGES, PURPOSES } from '../src/data/stages.js';
 import { PRICES } from '../src/data/costs.js';
 import { RERA } from '../src/data/rera.js';
 import hi from '../src/data/hi.js';
@@ -24,7 +24,7 @@ for (const block of [/const NAV = \[([\s\S]*?)\n\];/, /const AMENITIES = \[([\s\
 every(code.match(/const KIND = \{(.*?)\}/)[1], /: '([^']*)'/g);
 every(readFileSync(new URL('data/costs.js', src), 'utf8'), /note: '([^']*)'/g);
 for (const p of Object.values(PRICES)) { add(p.d); add(p.slow); }
-for (const s of STAGES) { add(s.label); add(s.next); }
+for (const s of [...STAGES, ...PURPOSES]) { add(s.label); add(s.next); }
 const walk = v => {
   if (Array.isArray(v)) v.forEach(walk);
   else if (v && typeof v === 'object') { ['g', 't', 'r', 'd', 'l'].forEach(k => add(v[k])); Object.values(v).filter(x => typeof x === 'object').forEach(walk); }

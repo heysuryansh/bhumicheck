@@ -1,14 +1,14 @@
 # BhūmiCheck
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: check a place before you buy"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck"></picture>
 
 ### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
 
 Opens in your browser. Nothing to install, no sign-up.
 
-**A free tool for people buying a home or a plot in India.** Search a place, or tap the map, to see its risks, air and what is nearby, and to find the planning office and RERA portal for it. Then look up the builder, work out the full cost, and use the checklists for the papers, the site visit, the builder's agreement and your rights after booking. Everything can be saved as a PDF.
+**A free tool for anyone buying, renting or verifying a home or plot in India.** Search a place, or tap the map, to see its risks, air and what is nearby, and to find the planning office and RERA portal for it. Then look up the builder, work out the full cost, and use the checklists for the papers, the site visit, the builder's agreement and your rights after booking. Everything can be saved as a PDF.
 
-You can send a place to family on WhatsApp, compare up to three places side by side, tell it where you are in buying so the sections you need come first, and read it in Hindi.
+You can send a place to family on WhatsApp, compare up to three places side by side, and read it in Hindi. It first asks why you are checking (buying, renting, verifying or just exploring) and shows only the sections that fit. Tenants get their own checklist for the owner, the deposit, the agreement and moving in.
 
 ## Design decisions
 
@@ -21,7 +21,7 @@ You can send a place to family on WhatsApp, compare up to three places side by s
 - **A shared link holds only the spot.** It looks like `#at=23.21190,77.43400`. The part after `#` is not sent to a server, and ticks and costs are not in it.
 
 ## Stack
-React 19 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
+React 19 · Vite · Leaflet · Three.js (start page picture) · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
 
 **What leaves your browser:** the coordinates you mark or search go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
 

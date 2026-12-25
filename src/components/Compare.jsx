@@ -3,21 +3,21 @@ import { t, locale } from '../lib/i18n.js';
 import { placeText, warningsFor, warningLine, amenityRows } from '../lib/report.js';
 import { costFor, inWords } from '../lib/cost.js';
 import { aqiClass, fmtKm } from '../lib/geo.js';
-import { clKey, CHECKLIST, RERA_CHECKS, BUILDER_CHECKS, SITE_VISIT, AGREEMENT } from '../data/checklists.js';
+import { keyOf, listsFor } from '../data/checklists.js';
 
 const none = () => t('Did not load');
 
 /* Of the items marked important, how many are not ticked yet */
-function importantLeft(ticks, buyer) {
+function importantLeft(ticks, lists) {
   let left = 0, all = 0;
-  for (const [list, groups] of [[buyer, CHECKLIST[buyer]], ['rera', RERA_CHECKS], ['builder', BUILDER_CHECKS], ['visit', SITE_VISIT], ['agreement', AGREEMENT]]) {
-    groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (it.c) { all++; if (!ticks[clKey(list, gi, ii)]) left++; } }));
+  for (const [, list, groups] of lists) {
+    groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (it.c) { all++; if (!ticks[keyOf(list, g, gi, it, ii)]) left++; } }));
   }
   return t('{left} of {all}', { left, all });
 }
 
-/* One column of facts per place, in the order of ROWS */
-function factsOf(p, buyer) {
+/* One column of facts per place, in the order of ROWS. null = not part of this report */
+function factsOf(p, lists, priced) {
   const f = p.facts, warnings = warningsFor(f), near = Object.fromEntries(amenityRows(f, 1).map(r => [r.id, r.nearest[0]]));
   const dist = id => (!f.AM ? none() : near[id] ? fmtKm(near[id].d) : t('None on the map nearby'));
   const aqi = f.A?.current?.us_aqi, cost = costFor(p.cost || {}, placeText(f));
@@ -25,20 +25,20 @@ function factsOf(p, buyer) {
     warnings.length ? warningLine(warnings) : f.T ? t('None in the data we have') : none(),
     dist('hospital'), dist('school'), dist('station'),
     aqi == null ? none() : `${aqiClass(aqi)[1]} (${Math.round(aqi)})`,
-    cost.total ? (cost.missing ? t('{n} so far', { n: inWords(cost.total) }) : inWords(cost.total)) : t('No price yet'),
-    importantLeft(p.ticks, buyer),
+    !priced ? null : cost.total ? (cost.missing ? t('{n} so far', { n: inWords(cost.total) }) : inWords(cost.total)) : t('No price yet'),
+    lists.length ? importantLeft(p.ticks, lists) : null,
     new Date(f.gen).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   ];
 }
 
 /* A native dialog, like the sample papers. On a phone each row is a heading with the places side by side under it,
    so the table roles are written out: changing display can drop them. */
-export default function Compare({ places, buyer, onOpen, onRemove, onClose }) {
+export default function Compare({ places, buyer, purpose, ids, onOpen, onRemove, onClose }) {
   const ref = useRef(null);
   useEffect(() => { if (!ref.current.open) ref.current.showModal(); }, []);
   const close = () => ref.current.close();
   const ROWS = [t('Warnings'), t('Hospital or clinic'), t('School'), t('Railway station'), t('Air when checked'), t('Full cost'), t('Important checks left'), t('Checked on')];
-  const cols = places.map(p => factsOf(p, buyer));
+  const lists = listsFor(ids, buyer, purpose), cols = places.map(p => factsOf(p, lists, ids.includes('cost')));
 
   return (
     <dialog ref={ref} className="docprev compare" aria-labelledby="compare-h" onClose={onClose} onClick={e => { if (e.target === ref.current) close(); }}>
@@ -63,7 +63,7 @@ export default function Compare({ places, buyer, onOpen, onRemove, onClose }) {
             </tr>
           </thead>
           <tbody role="rowgroup">
-            {ROWS.map((r, i) => (
+            {ROWS.map((r, i) => cols[0][i] != null && (
               <tr role="row" key={r}>
                 <th role="rowheader" scope="row">{r}</th>
                 {cols.map((c, j) => <td role="cell" key={j}>{c[i]}</td>)}
