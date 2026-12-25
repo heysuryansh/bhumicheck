@@ -159,7 +159,15 @@ export default function App() {
     try {
       const { generatePDF } = await import('./lib/pdf.js');
       inEnglish(() => generatePDF(data, { buyer, purpose, ids: plan.ids }, ticks, costFor(costForm, placeText(data))));
+      return true;
     } catch (e) { console.error(e); setPdfError(true); }
+  }
+
+  // Browsers name a printed file after the page title. A desktop app with a browser inside, such as Claude, names it
+  // after itself ("Claude.pdf") and a page cannot change that, so there Print saves our own PDF, named after the place.
+  async function print() {
+    if (!/\b(Claude|Electron)\//.test(navigator.userAgent)) window.print();
+    else if (await downloadPDF()) setToast({ text: t('Downloading a PDF named after this place. Open it to print.') });
   }
 
   const text = data && placeText(data);
@@ -290,7 +298,7 @@ export default function App() {
                 </div>
                 <div className="actions-more no-print">
                   <button className="link" onClick={startOver}>{t('Check another place')}</button>
-                  <button className="link" onClick={() => window.print()}>{t('Print')}</button>
+                  <button className="link" onClick={print}>{t('Print')}</button>
                   <CopyLink pt={pt} purpose={purpose} key={`${pt?.lat},${pt?.lon}`} />
                 </div>
                 <div role="status" className="no-print">
