@@ -9,6 +9,11 @@ Opens in your browser. Nothing to install, no sign-up.
 **A free tool for anyone buying, renting or verifying a home or plot in India.** It shows what public data says about a place, then helps you check the rest yourself.
 
 ## How it works
+
+[![A 27-second demo on a phone: choose Buying, search for Arera Colony in Bhopal, read the summary, see what is nearby, work out the full cost, tick a document, then compare two places.](docs/bhumicheck-demo.gif)](docs/bhumicheck-demo.mp4)
+
+[Watch the full-size video](docs/bhumicheck-demo.mp4) (27 seconds, no sound)
+
 1. **Say why you are checking:** buying, renting, verifying details, or just exploring.
 2. **Find the place.** Search for it, tap the map, or use your location.
 3. **Read the summary:** warnings, what is nearby, the air today, and your next step.
@@ -26,7 +31,9 @@ Opens in your browser. Nothing to install, no sign-up.
 
 ![Know which papers to ask for. Two phones show the documents checklist, with the ownership papers marked "Must have", and the site visit checklist.](docs/bhumicheck-checklists-16x9.png)
 
-![Know the full cost first. Two phones show the price form and the total: a home of 85 lakh rupees costs 95.62 lakh with stamp duty and registration.](docs/bhumicheck-cost-16x9.png)
+![Know the full cost first. Two phones show the price form and the total: a home of 85 lakh rupees costs 95.63 lakh with stamp duty and registration.](docs/bhumicheck-cost-16x9.png)
+
+![Compare places side by side. Two phones show the summary for Arera Colony, with buttons to download a PDF or share on WhatsApp, and a table comparing it with Kharadi.](docs/bhumicheck-compare-16x9.png)
 
 ## Design decisions
 
