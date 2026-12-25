@@ -33,7 +33,12 @@ export default function CheckGroups({ list, groups, unit, clState, setClState, o
                 <div className="clbox">✓</div>
                 <div className="cltext">
                   <b>{it.t}{it.c && <span className="crit">CRITICAL</span>}</b>
-                  <span>{it.d}</span>
+                  {it.r ? (
+                    <>
+                      <span className="flag"><strong>Red flag</strong> {it.r}</span>
+                      <span className="flag"><strong>Ask for</strong> {it.d}</span>
+                    </>
+                  ) : <span>{it.d}</span>}
                 </div>
                 {it.p && (
                   <button className="docprev-btn no-print" title="See a sample of this document"

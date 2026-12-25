@@ -6,7 +6,7 @@
 
 Opens in your browser. Nothing to install, no sign-up.
 
-**Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get a nine-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, interactive resident/NRI document checklists, and a site visit checklist — with a print-grade PDF export.
+**Free, open location-insights dossier for Indian property buyers.** Mark any point in India and get a ten-section report — locality identity, environment & air, risk flags, amenities, zoning & master-plan sheets, RERA verification, interactive resident/NRI document checklists, a site visit checklist, and red flags to look for in a builder's agreement — with a print-grade PDF export.
 
 Built on **official / open data only**, with strict epistemic honesty: every derived signal is tagged `INFERENCE`, and every layer with no free public API is tagged `VERIFIED-GAP` instead of being faked.
 
@@ -50,7 +50,7 @@ npm run build      # dist/ → deploy anywhere static (Vercel/Netlify/Pages)
 - Nothing here is legal, financial or title advice.
 
 ## Credits
-The idea for the site visit checklist came from [PropOps](https://github.com/himanshudongre/propops), an open-source toolkit for home buyers. The items here are written for BhūmiCheck.
+The ideas for the site visit checklist and the agreement red flags came from [PropOps](https://github.com/himanshudongre/propops), an open-source toolkit for home buyers. The items here are written for BhūmiCheck.
 
 ## License
 MIT (code). Data remains under its respective source licenses.

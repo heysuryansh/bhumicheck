@@ -2,7 +2,7 @@ import Section from './Section.jsx';
 
 export default function Sources() {
   return (
-    <Section num="09" title="Sources & Disclaimers" tag="provenance">
+    <Section num="10" title="Sources & Disclaimers" tag="provenance">
       <div className="foot" style={{ fontSize: 12, lineHeight: 1.7 }}>
         <b>Live data sources (free, no key):</b> Open-Meteo — weather, elevation &amp; air quality (CC-BY-NC 4.0, non-commercial) · OpenStreetMap / Nominatim &amp; Overpass — place, boundaries, amenities (© OpenStreetMap contributors, ODbL) · ISRO Bhuvan WMS — indicative land-use &amp; NUIS 1:10k urban land-use (© NRSC/ISRO).<br />
         <b>Master-plan rasters:</b> respective planning authorities; georeferencing by the Mapwarper community and V. Phadke's open Master Plan Viewer (datsvarun.github.io/master-plan-viewer) — community-georeferenced, verify against authority originals.<br />

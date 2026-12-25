@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { resolveRERA, RERA_LIST } from '../data/rera.js';
-import { CHECKLIST, SITE_VISIT, clKey } from '../data/checklists.js';
+import { CHECKLIST, SITE_VISIT, AGREEMENT, clKey } from '../data/checklists.js';
 import { mpXyzFor } from '../data/masterplans.js';
 import { dist } from './geo.js';
 
@@ -137,28 +137,30 @@ export function generatePDF(data, activeTab, clState) {
     ]
   });
 
-  // 07 + 08 checklists, with ticks. The site visit list always prints: it is the page you carry.
+  // 07 to 09 checklists, with ticks. The site visit and agreement lists always print: they are the pages you carry.
+  const plain = s => s.replace(/[“”]/g, '"').replace(/’/g, "'"); // the PDF font has no curly quotes
   const checklist = (num, title, list, groups, cols, pad = 1.8) => {
     doc.addPage(); y = 20;
     heading(num, title);
     const rows = [];
     groups.forEach((grp, gi) => {
-      rows.push([{ content: grp.g.toUpperCase(), colSpan: 3, styles: { fillColor: [237, 237, 237], textColor: INK, fontStyle: 'bold' } }]);
+      rows.push([{ content: grp.g.toUpperCase(), colSpan: cols.length + 1, styles: { fillColor: [237, 237, 237], textColor: INK, fontStyle: 'bold' } }]);
       grp.items.forEach((it, ii) => {
         const on = clState[clKey(list, gi, ii)];
-        rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), it.d]);
+        rows.push([on ? '[x]' : '[ ]', it.t + (it.c ? '  *CRITICAL*' : ''), ...(it.r ? [it.r, it.d] : [it.d])].map(plain));
       });
     });
     autoTable(doc, {
       startY: y, margin: { left: M, right: M }, theme: 'grid',
       styles: { font: 'helvetica', fontSize: 8, cellPadding: pad, valign: 'top' },
-      columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT } },
-      head: [['', ...cols]], headStyles: { fillColor: INK }, body: rows
+      columnStyles: { 0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: cols.length > 2 ? 38 : 58, fontStyle: 'bold' }, 2: { cellWidth: 'auto', textColor: FAINT }, 3: { cellWidth: 'auto', textColor: INK } },
+      head: [[cols.length > 2 ? 'Fair' : '', ...cols]], headStyles: { fillColor: INK }, body: rows
     });
     y = doc.lastAutoTable.finalY + 6;
   };
   checklist('07', activeTab === 'resident' ? 'Document Checklist — Resident Buyer' : 'Document Checklist — NRI Buyer', activeTab, CHECKLIST[activeTab], ['Document', 'Why it matters']);
   checklist('08', 'Site Visit Checklist', 'visit', SITE_VISIT, ['Check', 'What to do'], 1.4);
+  checklist('09', 'Agreement Red Flags (builder agreement, new project)', 'agreement', AGREEMENT, ['Clause', 'Red flag', 'Ask for'], 1.4);
 
   // disclaimer + page numbers
   doc.setFontSize(7.5); doc.setTextColor(...FAINT);

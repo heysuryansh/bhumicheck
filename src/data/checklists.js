@@ -82,7 +82,34 @@ export const SITE_VISIT = [
   {g:"Ask the builder or seller",items:[
     {t:"The full price in writing",d:"Every charge: parking, floor rise, club, deposits, maintenance, GST, stamp duty and registration.",c:true},
     {t:"Copies of the approvals and title papers",d:"RERA certificate, sanctioned plan, title documents and the commencement or occupancy certificate. Use the checklist in section 07.",c:true},
-    {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Show the draft to your lawyer.",c:true},
+    {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Go through the draft with section 09, then show it to your lawyer.",c:true},
     {t:"Possession date, delay interest and repairs",d:"Get the date in writing. RERA gives you interest for delay (Section 18) and free repair of defects reported within five years of possession (Section 14(3)).",c:false}
+  ]}
+];
+
+/* Clauses to compare in a builder's agreement for sale. r = red flag, d = what to ask for.
+   Section numbers were checked against the RERA Act, 2016. */
+export const AGREEMENT = [
+  {g:"Money",items:[
+    {t:"Payment stages",r:"Big instalments tied to calendar dates, or more than 10% asked for before the agreement is signed.",d:"Payments tied to finished construction stages, each listed with its amount. The 10% limit is in Section 13(1).",c:true},
+    {t:"Price changes",r:"The price can go up for material costs or “other charges”, with no limit.",d:"One fixed total, with every extra charge listed.",c:false},
+    {t:"Interest for being late",r:"You pay 18% for a late instalment, but the builder pays 2% for late possession.",d:"The same rate for both sides. The Act says they must be equal (Section 2(za)).",c:true},
+    {t:"Cancellation and refund",r:"The builder can cancel after one late payment and keep a large share. Your own right to leave is missing.",d:"Written notice, time to pay, a low cap on deductions and a refund date. The builder can cancel only on the terms written here (Section 11(5)).",c:false}
+  ]},
+  {g:"Time",items:[
+    {t:"Possession date",r:"“Approximately”, “expected”, or a date counted from some future approval.",d:"A calendar date, no later than the one on the RERA portal. The agreement must state it (Section 13(2)).",c:true},
+    {t:"What you get for delay",r:"The builder can extend the date again and again, or you give up your claim for delay.",d:"Interest for every month of delay if you stay, or your money back with interest if you leave (Section 18(1)).",c:true},
+    {t:"Force majeure (events nobody controls)",r:"The list includes labour shortage, material prices or slow approvals.",d:"Only war and natural calamities such as flood, drought, fire, cyclone and earthquake. The Act uses that list when a builder asks to extend a project (Section 6).",c:false}
+  ]},
+  {g:"What you are buying",items:[
+    {t:"Area",r:"The price is based on super built-up area, or the area can shrink with no refund.",d:"Carpet area in figures, as the Act defines it (Section 2(k)), and a refund if the flat turns out smaller.",c:true},
+    {t:"Plans, fittings and amenities",r:"“Or equivalent”, or “at the builder’s discretion”. Things shown in the brochure are missing.",d:"Brand and grade for each fitting, and a date for each amenity. Changes to your flat need your consent, apart from small ones an architect or engineer certifies (Section 14(2)).",c:false},
+    {t:"Parking",r:"You are charged separately to buy an open parking space.",d:"The slot number and type in writing. The Act counts open parking as a common area (Section 2(n)).",c:false}
+  ]},
+  {g:"After you move in",items:[
+    {t:"Repairs",r:"The builder’s duty ends after a year or two, or covers only the structure.",d:"Free repair of defects in structure, workmanship, quality and services reported within five years of possession (Section 14(3)).",c:false},
+    {t:"Title to the land",r:"You accept the title as it is, or promise to cover the builder if someone claims the land.",d:"The builder confirms clear title, and compensates you if it proves defective (Section 18(2)).",c:true},
+    {t:"Common areas and maintenance money",r:"The builder keeps the terrace, clubhouse or maintenance deposit.",d:"Handover of common areas to the residents’ association (Section 17), and of the unspent deposit, with dates.",c:false},
+    {t:"Disputes",r:"You must use an arbitrator the builder picks, or you agree not to complain to RERA.",d:"Your right to file a RERA complaint stays open (Section 31).",c:false}
   ]}
 ];

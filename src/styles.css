@@ -219,3 +219,7 @@ body{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
 
 .note a{color:var(--ink);text-underline-offset:2px}
+.cltext .flag{display:block;margin-top:3px}
+.cltext .flag strong{color:var(--ink);font-weight:600;margin-right:3px}
+.cl-lead{font-size:13px;color:var(--ink-soft);margin:10px 18px 0;line-height:1.5}
+.cl-lead b{color:var(--ink)}
