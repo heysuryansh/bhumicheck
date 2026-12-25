@@ -6,6 +6,8 @@
 
 Opens in your browser. Nothing to install, no sign-up.
 
+[Watch the demo](https://heysuryansh.github.io/bhumicheck/demo.mp4) (27 seconds, no sound).
+
 **A free tool for anyone buying, renting or verifying a home or plot in India.** It shows what public data says about a place, then helps you check the rest yourself.
 
 ## How it works
@@ -27,6 +29,8 @@ Opens in your browser. Nothing to install, no sign-up.
 ![Know which papers to ask for. Two phones show the documents checklist, with the ownership papers marked "Must have", and the site visit checklist.](docs/bhumicheck-checklists-16x9.png)
 
 ![Know the full cost first. Two phones show the price form and the total: a home of 85 lakh rupees costs 95.62 lakh with stamp duty and registration.](docs/bhumicheck-cost-16x9.png)
+
+![Compare places side by side. Two phones show a report with its warnings, nearby places, air and full cost, and a table that compares Arera Colony in Bhopal with Kharadi in Pune.](docs/bhumicheck-compare-16x9.png)
 
 ## Design decisions
 
