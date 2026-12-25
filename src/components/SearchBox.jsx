@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { searchPlaces, sureMatch } from '../lib/api.js';
 import { t } from '../lib/i18n.js';
+import Icon from './Icon.jsx';
 
 /* onPick gets the chosen match. current is the name of the place already on screen, if any.
    examples = places to try, for someone who has none in mind yet. */
@@ -53,7 +54,7 @@ export default function SearchBox({ query, setQuery, onPick, current, inputRef, 
         <input id="q" ref={inputRef} type="text" autoComplete="off" enterKeyHint="search" value={query} placeholder={t('e.g. Arera Colony, Bhopal')}
           aria-invalid={!!error} aria-describedby="q-msg"
           onChange={e => { setQuery(e.target.value); setError(''); setHits([]); }} />
-        <button className="btn" aria-disabled={busy}>{busy ? t('Searching…') : t('Search')}</button>
+        <button className={`btn ${current ? 'ghost' : 'main'}`} aria-disabled={busy}>{busy ? t('Searching…') : t('Search')}</button>
       </div>
       <div id="q-msg" role="status">
         {error && <p className="search-error">{error}{current && ` ${t('The report still shows {name}.', { name: current })}`}</p>}
@@ -75,7 +76,7 @@ export default function SearchBox({ query, setQuery, onPick, current, inputRef, 
         <div className="tries">
           {navigator.geolocation && (
             <button type="button" className="link locate" aria-disabled={locating} onClick={locate}>
-              <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" /></svg>
+              <Icon name="locate" />
               {locating ? t('Finding you…') : t('Use my location')}
             </button>
           )}
