@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities } from './lib/api.js';
-import { placeText, heightOf, warningsFor, amenityRows } from './lib/report.js';
-import { loadSaved, storeSaved, findSaved, setTick, setCost, takeOldTicks } from './lib/saved.js';
+import { placeText, heightOf, amenityRows, snapshot } from './lib/report.js';
+import { loadSaved, storeSaved, findSaved, setTick, setCost, setStage, setFacts, takeOldTicks, COMPARE_MAX } from './lib/saved.js';
+import { t, isHindi, locale, setLanguage, inEnglish } from './lib/i18n.js';
+import { readPlace, showInAddress } from './lib/link.js';
 import { costFor, inWords, parseMoney } from './lib/cost.js';
-import { aqiClass, fmtKm } from './lib/geo.js';
 import { mpXyzFor, mpCogFor, landuseFor } from './data/masterplans.js';
-import { resolveRERA } from './data/rera.js';
+import { stageOf } from './data/stages.js';
 import SearchBox from './components/SearchBox.jsx';
 import MapPanel from './components/MapPanel.jsx';
+import Start from './components/Start.jsx';
+import Picture from './components/Picture.jsx';
+import Stage from './components/Stage.jsx';
+import Compare from './components/Compare.jsx';
+import { WhatsApp, CopyLink } from './components/Share.jsx';
 import Environment from './components/Environment.jsx';
 import RiskFlags from './components/RiskFlags.jsx';
 import Connectivity from './components/Connectivity.jsx';
@@ -25,18 +31,22 @@ const NAV = [
   ['risks', 'Risks'], ['nearby', 'Nearby'], ['air', 'Air'], ['zoning', 'Zoning'], ['rera', 'RERA'],
   ['builder', 'Builder'], ['cost', 'Cost'], ['documents', 'Documents'], ['visit', 'Site visit'], ['agreement', 'Agreement'], ['after', 'After booking']
 ];
+const TRY = ['Arera Colony, Bhopal', 'Kharadi, Pune'];
 const LOADERS = { P: fetchPlace, W: fetchWeather, A: fetchAir, T: fetchTerrain, AM: fetchAmenities };
 const isPhone = () => window.matchMedia('(max-width:920px)').matches;
 const scrollMode = () => (window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
 
 export default function App() {
-  const [pt, setPt] = useState(null);       // {lat, lon, label}
-  const [data, setData] = useState(null);   // pt + gen, P, W, A, T, AM. undefined = loading, null = failed
-  const [query, setQuery] = useState('');
+  const [pt, setPt] = useState(readPlace);  // {lat, lon, label}. A shared link opens straight on its place
+  const [loaded, setData] = useState(() => pt && { ...pt, gen: new Date() }); // pt + gen, P, W, A, T, AM. undefined = loading, null = failed
+  const [query, setQuery] = useState(pt?.label || '');
+  const [, setHindi] = useState(isHindi);   // changing the language draws everything again
   const [buyer, setBuyer] = useState('resident');
   const [saved, setSaved] = useState(loadSaved);
   const [shown, setShown] = useState({});
   const [pdfError, setPdfError] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const data = pt ? loaded : null;          // going back to the start clears pt first
   const reportRef = useRef(null), inputRef = useRef(null), seq = useRef(0);
 
   useEffect(() => { storeSaved(saved); }, [saved]);
@@ -58,6 +68,23 @@ export default function App() {
     if (isPhone()) setTimeout(() => reportRef.current?.scrollIntoView({ behavior: scrollMode(), block: 'start' }), 200);
   }, [pt]);
 
+  // Back, forward, or a new link pasted into this tab
+  useEffect(() => {
+    const go = () => { const p = readPlace(); setPt(p); setQuery(p?.label || ''); };
+    window.addEventListener('popstate', go);
+    return () => window.removeEventListener('popstate', go);
+  }, []);
+
+  // A place kept for comparing gets the newest facts each time it is opened, unless less loaded than last time
+  useEffect(() => {
+    const keys = Object.keys(LOADERS);
+    if (!data || keys.some(k => data[k] === undefined)) return;
+    setSaved(l => {
+      const old = findSaved(l, data)?.facts, now = snapshot(data), parts = f => keys.filter(k => f[k]).length;
+      return old && parts(now) >= parts(old) ? setFacts(l, data, placeText(data).title, now) : l;
+    });
+  }, [data]);
+
   // Folded checklists must be open on paper
   useEffect(() => {
     let closed = [];
@@ -71,13 +98,21 @@ export default function App() {
   function open(p) {
     const old = takeOldTicks();
     if (old && !saved.length) setSaved([{ lat: p.lat, lon: p.lon, name: p.name || 'Selected point', ticks: old }]);
-    setQuery(p.name || '');
-    setPt({ lat: p.lat, lon: p.lon, label: p.name || '' });
+    const next = { lat: p.lat, lon: p.lon, label: p.name || '' };
+    setQuery(next.label);
+    setPt(next);
+    showInAddress(next);
+  }
+
+  function switchLanguage() {
+    const to = isHindi() ? 'en' : 'hi';
+    setLanguage(to, true).then(() => setHindi(to === 'hi'), e => console.error(e));
   }
 
   function startOver() {
     setPt(null);
     setQuery('');
+    showInAddress(null);
     window.scrollTo({ top: 0, behavior: scrollMode() });
     inputRef.current?.focus({ preventScroll: true });
   }
@@ -89,7 +124,10 @@ export default function App() {
 
   async function downloadPDF() {
     setPdfError(false);
-    try { (await import('./lib/pdf.js')).generatePDF(data, buyer, ticks, cost); } catch (e) { console.error(e); setPdfError(true); }
+    try {
+      const { generatePDF } = await import('./lib/pdf.js');
+      inEnglish(() => generatePDF(data, buyer, ticks, costFor(costForm, placeText(data))));
+    } catch (e) { console.error(e); setPdfError(true); }
   }
 
   const text = data && placeText(data);
@@ -100,21 +138,43 @@ export default function App() {
   const cost = costFor(costForm, text);
   const onCost = form => setSaved(l => setCost(l, pt, text.title, form));
   const others = saved.filter(p => p !== mine);
+  const kept = saved.filter(p => p.facts);
+  const full = kept.length >= COMPARE_MAX && !mine?.facts;
+  const onKeep = () => setSaved(l => setFacts(l, pt, text.title, mine?.facts ? undefined : snapshot(data)));
+  const stage = stageOf(mine?.stage);
+  const nav = [...stage.first.map(id => NAV.find(n => n[0] === id)), ...NAV.filter(n => !stage.first.includes(n[0]))];
   const xyz = useMemo(() => (pt ? mpXyzFor(pt.lat, pt.lon) : null), [pt]);
   const cogs = pt ? mpCogFor(pt.lat, pt.lon) : [];
   const state = text?.state;
   const overlays = useMemo(() => [
-    ...(xyz ? [{ id: 'plan', label: `Show ${xyz[0]}`, src: xyz[1] }] : []),
+    ...(xyz ? [{ id: 'plan', label: t('Show {name}', { name: xyz[0] }), src: xyz[1] }] : []),
     ...(landuseFor(state) ? [{
-      id: 'landuse', label: 'Show forest and built-up land (ISRO)', src: landuseFor(state),
-      key: 'Green is forest and beige is built-up. Uncoloured land is neither. This is how the land was used when surveyed, not the legal zone.'
+      id: 'landuse', label: t('Show forest and built-up land (ISRO)'), src: landuseFor(state),
+      key: t('Green is forest and beige is built-up. Uncoloured land is neither. This is how the land was used when surveyed, not the legal zone.')
     }] : [])
-  ], [xyz, state]);
+  ], [xyz, state, isHindi()]);
   const am = data?.AM;
-  const places = useMemo(() => amenityRows(data).flatMap(r => r.nearest.map(p => ({ ...p, one: r.one }))), [am]);
+  const places = useMemo(() => amenityRows(data).flatMap(r => r.nearest.map(p => ({ ...p, one: r.one }))), [am, isHindi()]);
   const ready = data && ['P', 'W', 'A', 'T'].every(k => data[k] !== undefined);
   const offline = data && ['P', 'W', 'A', 'T'].every(k => data[k] === null);
   const retry = k => load(k, pt, seq.current);
+
+  const sections = data && {
+    risks: <RiskFlags data={data} onRetry={retry} />,
+    nearby: <Connectivity data={data} onRetry={retry} />,
+    air: <Environment data={data} onRetry={retry} />,
+    zoning: <Zoning data={data} xyz={xyz} cogs={cogs} onShowPlan={showPlan} />,
+    rera: <Rera data={data} ticks={ticks} onTick={onTick} />,
+    builder: <Builder ticks={ticks} onTick={onTick} />,
+    cost: <Cost data={data} form={costForm} setForm={onCost} />,
+    documents: <DocChecklist buyer={buyer} setBuyer={setBuyer} ticks={ticks} onTick={onTick} />,
+    visit: <SiteVisit ticks={ticks} onTick={onTick} />,
+    agreement: <AgreementFlags ticks={ticks} onTick={onTick} />,
+    after: <AfterBooking ticks={ticks} onTick={onTick} />
+  };
+  const compareButton = kept.length > 1 && (
+    <button className="btn ghost" onClick={() => setComparing(true)}>{t('Compare {n} places', { n: kept.length })}</button>
+  );
 
   return (
     <>
@@ -123,127 +183,121 @@ export default function App() {
           <img className="tb-mark" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="56" height="56" />
           <div className="tb-title">
             <h1 aria-label="BhūmiCheck"><span aria-hidden="true">Bh<span className="tb-u">u</span>miCheck</span></h1>
-            <p>Check a place before you buy</p>
+            <p>{t('Check a place before you buy')}</p>
           </div>
+          <button className="lang no-print" lang={isHindi() ? 'en' : 'hi'} onClick={switchLanguage}>{isHindi() ? 'English' : 'हिन्दी'}</button>
         </div>
       </header>
 
       <div className={`wrap ${data ? '' : 'is-empty'}`}>
+        {!data && (
+          <div className="lead">
+            <h2>{t('Buying a home or a plot?')}</h2>
+            <p>{t('Search the place first. Then check these six things before you pay.')}</p>
+          </div>
+        )}
         <div className="panel no-print">
-          <SearchBox query={query} setQuery={setQuery} onPick={open} current={text?.title} inputRef={inputRef} />
-          {others.length > 0 && (
+          <SearchBox query={query} setQuery={setQuery} onPick={open} current={text?.title} inputRef={inputRef} examples={data ? null : TRY} />
+          {(others.length > 0 || compareButton) && (
             <div className="saved">
-              <h2>Places you have started</h2>
+              <h2>{t('Places you have started')}</h2>
               <ul>
                 {others.map(p => (
                   <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{progressOf(p)}</span></li>
                 ))}
               </ul>
+              {compareButton}
             </div>
           )}
+          <p className="hint map-hint">{t('Or tap your place on the map.')}</p>
           <MapPanel pt={pt} onPick={(lat, lon) => open({ lat, lon })} places={places} overlays={overlays} shown={shown} setShown={setShown} />
-          <p className="hint">Or tap the map to drop a pin.</p>
         </div>
 
         <main className="report" ref={reportRef}>
-          <p className="sr-only" role="status">{data && (ready ? `Report ready for ${text.title}` : 'Loading the report')}</p>
-          {!data ? (
-            <div className="intro">
-              <h2>Buying a home or a plot?</h2>
-              <p>Search the place to see its risks, air and what is nearby. Then check the builder, work out the full cost, and use the checklists for the papers, the site visit and the agreement.</p>
-              <p className="hint">Free, no sign-up. Your ticks stay in this browser.</p>
-            </div>
-          ) : (
+          <p className="sr-only" role="status">{data && (ready ? t('Report ready for {name}', { name: text.title }) : t('Loading the report'))}</p>
+          {!data ? <Start /> : (
             <>
               <div className="rep-head">
-                <h2>{!data.label && data.P === undefined ? 'Finding this place…' : text.title}</h2>
+                <h2>{!data.label && data.P === undefined ? t('Finding this place…') : text.title}</h2>
                 <p>{text.area}</p>
-                <p className="hint">{text.coords}{heightOf(data) != null && `, ${heightOf(data)} m above sea level`}. Checked on {data.gen.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-                {text.outside && <p className="search-error">This point is outside India. The checklists and portals here are for India only.</p>}
+                <p className="hint">
+                  {text.coords}{heightOf(data) != null && `, ${t('{h} m above sea level', { h: heightOf(data) })}`}<br />
+                  {t('Checked on {date}.', { date: data.gen.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })}
+                </p>
+                {text.outside && <p className="search-error">{t('This point is outside India. The checklists and portals here are for India only.')}</p>}
                 <div className="actions no-print">
-                  <button className="btn" onClick={downloadPDF}>Download PDF</button>
-                  <button className="btn ghost" onClick={() => window.print()}>Print</button>
-                  <button className="btn ghost" onClick={startOver}>Check another place</button>
+                  <button className="btn" onClick={downloadPDF}>{t('Download PDF')}</button>
+                  <WhatsApp pt={pt} text={text} />
+                  <button className="btn ghost" onClick={onKeep} aria-disabled={full} disabled={full}>{mine?.facts ? t('Remove from compare') : t('Add to compare')}</button>
                 </div>
-                {pdfError && <p className="search-error" role="alert">The PDF could not be made. Use Print and choose “Save as PDF”.</p>}
-                {offline && <p className="search-error" role="alert">Live data did not load. Check your connection or ad blocker. The checklists still work.</p>}
+                <div className="actions-more no-print">
+                  <button className="link" onClick={startOver}>{t('Check another place')}</button>
+                  <button className="link" onClick={() => window.print()}>{t('Print')}</button>
+                  <CopyLink pt={pt} key={`${pt?.lat},${pt?.lon}`} />
+                </div>
+                <div role="status" className="no-print">
+                  {full ? <p className="hint">{t('You can compare {n} places. Remove one first.', { n: COMPARE_MAX })}</p>
+                    : mine?.facts && (compareButton || <p className="hint">{t('Kept. Add one more place to compare them.')}</p>)}
+                </div>
+                {pdfError && <p className="search-error" role="alert">{t('The PDF could not be made. Use Print and choose “Save as PDF”.')}</p>}
+                {offline && <p className="search-error" role="alert">{t('Live data did not load. Check your connection or ad blocker. The checklists still work.')}</p>}
+                {isHindi() && <p className="note">{t('HINDI_NOTE')}</p>}
               </div>
 
-              <Summary data={data} ticks={ticks} />
+              <Picture data={data} ticks={ticks} cost={cost} buyer={buyer} stage={stage.id} />
 
-              <SectionNav />
+              <Stage stage={stage.id} setStage={id => setSaved(l => setStage(l, pt, text.title, id))} names={stage.first.map(id => t(NAV.find(n => n[0] === id)[1]))} />
 
-              <RiskFlags data={data} onRetry={retry} />
-              <Connectivity data={data} onRetry={retry} />
-              <Environment data={data} onRetry={retry} />
-              <Zoning data={data} xyz={xyz} cogs={cogs} onShowPlan={showPlan} />
-              <Rera data={data} ticks={ticks} onTick={onTick} />
-              <Builder ticks={ticks} onTick={onTick} />
-              <Cost data={data} form={costForm} setForm={onCost} />
-              <DocChecklist buyer={buyer} setBuyer={setBuyer} ticks={ticks} onTick={onTick} />
-              <SiteVisit ticks={ticks} onTick={onTick} />
-              <AgreementFlags ticks={ticks} onTick={onTick} />
-              <AfterBooking ticks={ticks} onTick={onTick} />
+              <SectionNav items={nav} />
+
+              {nav.map(([id]) => <Fragment key={id}>{sections[id]}</Fragment>)}
               <Sources />
             </>
           )}
         </main>
       </div>
+      {comparing && kept.length > 0 && (
+        <Compare places={kept} buyer={buyer} onOpen={open} onRemove={p => setSaved(l => setFacts(l, p, p.name, undefined))} onClose={() => setComparing(false)} />
+      )}
     </>
   );
 }
 
 /* "3 ticked, price 75 lakh" */
-function progressOf({ ticks, cost }) {
+function progressOf({ ticks, cost, facts }) {
   const n = Object.keys(ticks).length, price = parseMoney(cost?.price);
-  return [n && `${n} ticked`, price && `price ${inWords(price)}`].filter(Boolean).join(', ') || 'started';
+  return [n && t('{n} ticked', { n }), price && t('price {p}', { p: inWords(price) }), facts && t('in compare')].filter(Boolean).join(', ') || t('started');
 }
 
-/* The answer first: what we found, in four lines */
-function Summary({ data, ticks }) {
-  const warnings = warningsFor(data);
-  const aqi = data.A?.current?.us_aqi;
-  const near = amenityRows(data, 1).filter(r => r.count && r.title !== 'Banks and ATMs' && r.title !== 'Pharmacies');
-  const rera = resolveRERA(placeText(data).state);
-  const wait = 'Loading…', none = 'Did not load';
-  const rows = [
-    ['Warnings', warnings.length ? warnings.map(w => w.title).join('. ')
-      : data.T === undefined || data.W === undefined ? wait
-        : data.T === null ? none : 'None in the data we have. Ask about flooding.', warnings.length > 0],
-    ['Nearest', data.AM === undefined ? wait : data.AM === null ? none
-      : near.map(r => `${r.one} ${fmtKm(r.nearest[0].d)}`).join(', ') || 'Nothing on the map nearby'],
-    ['Air now', data.A === undefined ? wait : aqi == null ? none : `${aqiClass(aqi)[1]} (${Math.round(aqi)})`],
-    ['Next step', data.P === undefined ? wait : rera.n ? `Look up the project on ${rera.n}` : 'Check the approvals with the planning office'],
-    ['Your ticks', Object.keys(ticks).length ? `${Object.keys(ticks).length} so far` : 'None yet']
-  ];
-  return (
-    <dl className="summary">
-      {rows.map(([k, v, warn]) => <div key={k} className={warn ? 'is-warn' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}
-    </dl>
-  );
-}
-
-function SectionNav() {
-  const [cur, setCur] = useState(NAV[0][0]);
+/* The links scroll by script, because the address holds the place and must not change */
+function SectionNav({ items }) {
+  const [cur, setCur] = useState(items[0][0]);
   const ref = useRef(null);
   useEffect(() => {
     // The current section is the last one whose top has passed under the bar
     const onScroll = () => {
-      let id = NAV[0][0];
-      for (const [k] of NAV) if (document.getElementById(k)?.getBoundingClientRect().top < 120) id = k;
+      let id = items[0][0];
+      for (const [k] of items) if (document.getElementById(k)?.getBoundingClientRect().top < 120) id = k;
       setCur(id);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [items.map(i => i[0]).join()]);
   useEffect(() => {
     const bar = ref.current, a = bar?.querySelector('[aria-current]');
     if (a) bar.scrollTo({ left: a.offsetLeft - 16 });
   }, [cur]);
+  function go(e, id) {
+    e.preventDefault();
+    const h = document.getElementById(`${id}-h`);
+    document.getElementById(id).scrollIntoView({ behavior: scrollMode(), block: 'start' });
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
   return (
-    <nav className="secnav no-print" aria-label="Report sections" ref={ref}>
-      {NAV.map(([id, l]) => <a key={id} href={`#${id}`} aria-current={cur === id ? 'true' : undefined}>{l}</a>)}
+    <nav className="secnav no-print" aria-label={t('Report sections')} ref={ref}>
+      {items.map(([id, l]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} aria-current={cur === id ? 'true' : undefined}>{t(l)}</a>)}
     </nav>
   );
 }

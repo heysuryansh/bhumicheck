@@ -1,4 +1,5 @@
 import Section, { Ext, Row } from './Section.jsx';
+import { t } from '../lib/i18n.js';
 
 /* Home pages of the planning authorities, so the button names the authority and not a plan */
 const AUTHORITIES = [
@@ -16,19 +17,19 @@ export default function Zoning({ data, xyz, cogs, onShowPlan }) {
   const hit = AUTHORITIES.find(x => names.some(n => x[0].test(n)));
 
   return (
-    <Section id="zoning" title="Zoning and land use">
-      <p>The zone decides what you may legally build. No public data source gives it for a single plot, so confirm it with the planning office.</p>
-      <Row title="Ask for the zone of your survey number"
-        action={hit && <Ext className="btn ghost" href={hit[1]}>Open website</Ext>}>
-        {hit ? <>Your planning office is {hit[2]}.</> : 'Ask the municipal corporation or the town planning office.'} Get the answer in writing.
+    <Section id="zoning" title={t('Zoning and land use')}>
+      <p>{t('The zone decides what you may legally build. No public data source gives it for a single plot, so confirm it with the planning office.')}</p>
+      <Row title={t('Ask for the zone of your survey number')}
+        action={hit && <Ext className="btn ghost" href={hit[1]}>{t('Open website')}</Ext>}>
+        {hit ? t('Your planning office is {name}.', { name: hit[2] }) : t('Ask the municipal corporation or the town planning office.')} {t('Get the answer in writing.')}
       </Row>
       {xyz && (
-        <Row title={xyz[0]} action={<button className="btn ghost no-print" onClick={onShowPlan}>Show on the map</button>}>
-          A scan of the plan, placed on the map by volunteers. It can be off by tens of metres.
+        <Row title={xyz[0]} action={<button className="btn ghost no-print" onClick={onShowPlan}>{t('Show on the map')}</button>}>
+          {t('A scan of the plan, placed on the map by volunteers. It can be off by tens of metres.')}
         </Row>
       )}
       {cogs.length > 0 && (
-        <Row title="Master plan scans for this area" action={<Ext className="btn ghost" href="https://datsvarun.github.io/master-plan-viewer/">Open plan viewer</Ext>}>
+        <Row title={t('Master plan scans for this area')} action={<Ext className="btn ghost" href="https://datsvarun.github.io/master-plan-viewer/">{t('Open plan viewer')}</Ext>}>
           {cogs.join(', ')}.
         </Row>
       )}

@@ -1,3 +1,5 @@
+import { t } from '../lib/i18n.js';
+
 /* One report section, plus the small pieces every section shares. */
 export default function Section({ id, title, children }) {
   return (
@@ -8,7 +10,7 @@ export default function Section({ id, title, children }) {
   );
 }
 
-export const Loading = ({ children = 'Loading…' }) => (
+export const Loading = ({ children }) => (
   <div className="loading"><span className="spinner" aria-hidden="true" />{children}</div>
 );
 
@@ -16,7 +18,7 @@ export const Failed = ({ children, onRetry }) => (
   <div className="failed">
     <AlertIcon />
     <span>{children}</span>
-    {onRetry && <button className="btn ghost small no-print" onClick={onRetry}>Try again</button>}
+    {onRetry && <button className="btn ghost small no-print" onClick={onRetry}>{t('Try again')}</button>}
   </div>
 );
 
@@ -28,7 +30,7 @@ export const AlertIcon = () => (
 export const Ext = ({ href, className = '', children }) => (
   <a className={className} href={href} target="_blank" rel="noopener noreferrer">
     {children}
-    <svg className="icon ext" viewBox="0 0 24 24" role="img" aria-label="(opens in a new tab)"><path d="M8 5h11v11M19 5 6 18" /></svg>
+    <svg className="icon ext" viewBox="0 0 24 24" role="img" aria-label={t('(opens in a new tab)')}><path d="M8 5h11v11M19 5 6 18" /></svg>
   </a>
 );
 

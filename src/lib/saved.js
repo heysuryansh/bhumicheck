@@ -1,5 +1,6 @@
 /* Checklist ticks, kept in this browser and stored per place:
-   [{lat, lon, name, ticks: {key: true}, cost?: {price, building, ...}}] */
+   [{lat, lon, name, ticks: {key: true}, cost?: {price, building, ...}, stage?, facts?}]
+   facts = kept for comparing, see snapshot() in report.js. */
 import { dist } from './geo.js';
 
 const KEY = 'bhumicheck-places-v2', OLD_KEY = 'bhumicheck-checklist-v1';
@@ -27,12 +28,18 @@ export function setTick(list, pt, name, key, on) {
 export const setCost = (list, pt, name, cost) =>
   save(list, pt, name, { cost: started(cost) ? cost : undefined });
 
+/* Where the buyer is with this place. The first stage is the default, so it is not stored. */
+export const setStage = (list, pt, name, stage) => save(list, pt, name, { stage: stage === 'looking' ? undefined : stage });
+
+export const COMPARE_MAX = 3;
+export const setFacts = (list, pt, name, facts) => save(list, pt, name, { facts });
+
 /* The place last changed comes first. A place with nothing filled in is dropped. */
 function save(list, pt, name, patch) {
   const cur = findSaved(list, pt);
   const next = { ...(cur || { lat: pt.lat, lon: pt.lon, ticks: {} }), name, ...patch };
   const rest = list.filter(p => p !== cur);
-  return Object.keys(next.ticks).length || next.cost ? [next, ...rest] : rest;
+  return Object.keys(next.ticks).length || next.cost || next.stage || next.facts ? [next, ...rest] : rest;
 }
 
 /* Ticks used to be shared by every place. Give them to the first place opened after the update. */
