@@ -64,7 +64,7 @@ const Art = ({ html, ...props }) => <g {...props} dangerouslySetInnerHTML={{ __h
 /* A white tag as wide as its text, in any script */
 function Label({ x, y, children }) {
   const ref = useRef(null);
-  const [w, setW] = useState(80);
+  const [w, setW] = useState(110);
   useLayoutEffect(() => {
     let on = true;
     const measure = () => on && setW(ref.current.getComputedTextLength() + 20);
@@ -75,8 +75,8 @@ function Label({ x, y, children }) {
   const left = Math.min(Math.max(x - w / 2, 0), 640 - w);
   return (
     <g>
-      <rect x={left} y={y - 27} width={w} height="27" rx="6" fill="#fff" />
-      <text ref={ref} x={left + w / 2} y={y - 8} textAnchor="middle" fontSize="17" fontWeight="600" fill="#1B0529">{children}</text>
+      <rect x={left} y={y - 36} width={w} height="36" rx="6" fill="#fff" />
+      <text ref={ref} x={left + w / 2} y={y - 10} textAnchor="middle" fontSize="24" fontWeight="600" fill="#1B0529">{children}</text>
     </g>
   );
 }

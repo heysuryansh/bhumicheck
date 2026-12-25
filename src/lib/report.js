@@ -3,9 +3,14 @@ import { dist } from './geo.js';
 import { t, isHindi } from './i18n.js';
 
 /* data fields: undefined = still loading, null = could not load */
+const CODE = /^[a-z]{0,4}[\s-]*\d+[a-z]?$/i;
+
 export function placeText(data) {
   const a = data.P?.address || {};
-  const title = data.label || a.suburb || a.neighbourhood || a.village || a.town || a.road || a.city || t('Selected point');
+  // Road and block numbers, such as "MD3118" or "E-4", mean nothing to a reader, so a landmark is better
+  const named = [a.suburb, a.neighbourhood, a.residential, a.village, a.town, a.road].find(s => s && !CODE.test(s));
+  const mark = data.P?.name && !CODE.test(data.P.name) && data.P.name;
+  const title = data.label || named || (mark && t('Near {name}', { name: mark })) || a.city || t('Selected point');
   const city = a.city || a.town || a.village || a.county || a.state_district || '';
   const area = [city, a.state].filter((s, i, l) => s && s !== title && l.indexOf(s) === i).join(', ');
   return {
@@ -86,10 +91,10 @@ export function snapshot(data) {
   const a = data.P?.address || {};
   return {
     lat: data.lat, lon: data.lon, label: data.label, gen: data.gen.toISOString(),
-    P: { address: Object.fromEntries(['suburb', 'neighbourhood', 'village', 'town', 'road', 'city', 'county', 'state_district', 'state', 'postcode', 'country_code'].filter(k => a[k]).map(k => [k, a[k]])) },
+    P: { name: data.P?.name, address: Object.fromEntries(['suburb', 'neighbourhood', 'residential', 'village', 'town', 'road', 'city', 'county', 'state_district', 'state', 'postcode', 'country_code'].filter(k => a[k]).map(k => [k, a[k]])) },
     W: data.W ? { elevation: data.W.elevation } : null, // no rain forecast: it would be old by the time it is compared
     T: data.T || null,
-    A: data.A ? { current: { us_aqi: data.A.current?.us_aqi } } : null,
+    A: data.A ? { aqi: data.A.aqi } : null,
     AM: data.AM ? amenityRows(data, 1).flatMap(r => r.nearest.map(({ lat, lon, tags: g }) => ({ lat, lon, tags: { name: g.name || g.brand || g.operator, amenity: g.amenity, railway: g.railway } }))) : null
   };
 }

@@ -1,13 +1,31 @@
+import { createContext, useContext } from 'react';
 import { t } from '../lib/i18n.js';
 
-/* One report section, plus the small pieces every section shares. */
-export default function Section({ id, title, children }) {
+/* The ids of the sections that start open. The others are folded, so a long report stays short. */
+export const OpenSections = createContext([]);
+
+/* One report section, plus the small pieces every section shares. done = {done, total} of its checklist, shown while folded. */
+export default function Section({ id, title, done, children }) {
+  const open = useContext(OpenSections).includes(id);
   return (
     <section className="section" id={id} aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`}>{title}</h3>
-      {children}
+      <details open={open}>
+        <summary>
+          <h3 id={`${id}-h`}>{title}</h3>
+          {done && <span className="count">{t('{done} of {total}', done)}</span>}
+        </summary>
+        <div className="section-in">{children}</div>
+      </details>
     </section>
   );
+}
+
+/* Links to a section scroll by script, because the address holds the place and must not change */
+export function goTo(id) {
+  const s = document.getElementById(id), smooth = !window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  s.querySelector('details').open = true;
+  s.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  s.querySelector('summary').focus({ preventScroll: true });
 }
 
 export const Loading = ({ children }) => (

@@ -20,7 +20,7 @@ export default function Zoning({ data, xyz, cogs, onShowPlan }) {
     <Section id="zoning" title={t('Zoning and land use')}>
       <p>{t('The zone decides what you may legally build. No public data source gives it for a single plot, so confirm it with the planning office.')}</p>
       <Row title={t('Ask for the zone of your survey number')}
-        action={hit && <Ext className="btn ghost" href={hit[1]}>{t('Open website')}</Ext>}>
+        action={hit && <Ext className="btn ghost" href={hit[1]}>{t('Open planning office')}</Ext>}>
         {hit ? t('Your planning office is {name}.', { name: hit[2] }) : t('Ask the municipal corporation or the town planning office.')} {t('Get the answer in writing.')}
       </Row>
       {xyz && (

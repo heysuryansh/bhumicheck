@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities } from './lib/api.js';
 import { placeText, heightOf, amenityRows, snapshot } from './lib/report.js';
-import { loadSaved, storeSaved, findSaved, setTick, setCost, setStage, setFacts, takeOldTicks, loadPurpose, storePurpose, COMPARE_MAX } from './lib/saved.js';
+import { loadSaved, storeSaved, findSaved, setTick, setCost, setStage, setFacts, removePlace, takeOldTicks, loadPurpose, storePurpose, COMPARE_MAX } from './lib/saved.js';
 import { t, isHindi, locale, setLanguage, inEnglish } from './lib/i18n.js';
 import { readPlace, linkPurpose, showInAddress } from './lib/link.js';
 import { costFor, inWords, parseMoney } from './lib/cost.js';
@@ -27,6 +27,8 @@ import AgreementFlags from './components/AgreementFlags.jsx';
 import RentChecks from './components/RentChecks.jsx';
 import AfterBooking from './components/AfterBooking.jsx';
 import Sources from './components/Sources.jsx';
+import Toast from './components/Toast.jsx';
+import { OpenSections, goTo } from './components/Section.jsx';
 
 const NAV = [
   ['risks', 'Risks'], ['nearby', 'Nearby'], ['air', 'Air'], ['zoning', 'Zoning'], ['rera', 'RERA'],
@@ -53,6 +55,7 @@ export default function App() {
   const [shown, setShown] = useState({});
   const [pdfError, setPdfError] = useState(false);
   const [comparing, setComparing] = useState(false);
+  const [toast, setToast] = useState(null);
   const data = pt ? loaded : null;          // going back to the start clears pt first
   const reportRef = useRef(null), inputRef = useRef(null), seq = useRef(0);
 
@@ -78,7 +81,7 @@ export default function App() {
 
   // Back, forward, or a new link pasted into this tab
   useEffect(() => {
-    const go = () => { const p = readPlace(); setPt(p); setQuery(p?.label || ''); if (linkPurpose()) setPurpose(linkPurpose()); };
+    const go = () => { setToast(null); const p = readPlace(); setPt(p); setQuery(p?.label || ''); if (linkPurpose()) setPurpose(linkPurpose()); };
     window.addEventListener('popstate', go);
     return () => window.removeEventListener('popstate', go);
   }, []);
@@ -106,13 +109,27 @@ export default function App() {
   function open(p) {
     const old = takeOldTicks();
     if (old && !saved.length) setSaved([{ lat: p.lat, lon: p.lon, name: p.name || 'Selected point', ticks: old }]);
-    const next = { lat: p.lat, lon: p.lon, label: p.name || '' };
+    const next = { lat: p.lat, lon: p.lon, label: p.name || '', rough: !!p.rough };
+    setToast(null);
     setQuery(next.label);
     setPt(next);
     showInAddress(next);
   }
 
+  // A tap on the map while a report is open can be a slip, so it offers the way back
+  function tapMap(lat, lon) {
+    const from = data && text.title;
+    open({ lat, lon });
+    if (from) setToast({ text: t('Showing the spot you tapped.'), action: t('Go back to {name}', { name: from }), onAction: () => window.history.back() });
+  }
+
+  function forget(p) {
+    setSaved(l => removePlace(l, p));
+    setToast({ text: t('{name} was removed.', { name: p.name }), action: t('Undo'), onAction: () => setSaved(l => [p, ...removePlace(l, p)]), focus: true });
+  }
+
   function switchLanguage() {
+    setToast(null);
     const to = isHindi() ? 'en' : 'hi';
     setLanguage(to, true).then(() => setHindi(to === 'hi'), e => console.error(e));
   }
@@ -124,6 +141,7 @@ export default function App() {
   }
 
   function startOver() {
+    setToast(null);
     setPt(null);
     setQuery('');
     showInAddress(null);
@@ -150,7 +168,10 @@ export default function App() {
   useEffect(() => { document.title = heading; }, [heading]);
   const mine = findSaved(saved, pt);
   const ticks = mine?.ticks || {};
-  const onTick = (key, on) => setSaved(l => setTick(l, pt, text.title, key, on));
+  const onTick = (key, on) => {
+    if (on && !saved.some(p => Object.keys(p.ticks).length)) setToast({ text: t('Ticks are saved on this device only. Download the PDF to keep a copy.') });
+    setSaved(l => setTick(l, pt, text.title, key, on));
+  };
   const costForm = mine?.cost || {};
   const cost = costFor(costForm, text);
   const onCost = form => setSaved(l => setCost(l, pt, text.title, form));
@@ -216,21 +237,22 @@ export default function App() {
           </div>
         )}
         <div className="panel no-print">
-          {!data && <AskPurpose quiet purpose={purpose} setPurpose={choose} />}
+          {!data && <AskPurpose purpose={purpose} setPurpose={choose} />}
           <SearchBox query={query} setQuery={setQuery} onPick={open} current={text?.title} inputRef={inputRef} examples={data ? null : TRY} />
           {(others.length > 0 || compareButton) && (
             <div className="saved">
               <h2>{t('Places you have started')}</h2>
               <ul>
                 {others.map(p => (
-                  <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{progressOf(p)}</span></li>
+                  <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{progressOf(p)}</span>
+                    <button className="link remove" onClick={() => forget(p)} aria-label={t('Remove {name}', { name: p.name })}>{t('Remove')}</button></li>
                 ))}
               </ul>
               {compareButton}
             </div>
           )}
           <p className="hint map-hint">{t('Or tap your place on the map.')}</p>
-          <MapPanel pt={pt} onPick={(lat, lon) => open({ lat, lon })} places={places} overlays={overlays} shown={shown} setShown={setShown} />
+          <MapPanel pt={pt} onPick={tapMap} places={places} overlays={overlays} shown={shown} setShown={setShown} />
         </div>
 
         <main className="report" ref={reportRef}>
@@ -245,8 +267,24 @@ export default function App() {
                   {t('Checked on {date}.', { date: data.gen.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })}
                 </p>
                 {text.outside && <p className="search-error">{t('This point is outside India. The checklists and portals here are for India only.')}</p>}
+                {pt?.rough && (
+                  <p className="note">
+                    {t('This is a rough pin for {name}, not your plot. Tap your plot on the map for its own distances and land height.', { name: text.title })}
+                    <button className="link to-map no-print" onClick={() => document.getElementById('map')?.scrollIntoView({ behavior: scrollMode(), block: 'center' })}>{t('Go to the map')}</button>
+                  </p>
+                )}
+                {offline && <p className="search-error" role="alert">{t('Live data did not load. Check your connection or ad blocker. The checklists still work.')}</p>}
+                {isHindi() && <p className="note">{t('HINDI_NOTE')}</p>}
+              </div>
+
+              <Purpose purpose={purpose} setPurpose={choose} stage={stage.id} setStage={id => setSaved(l => setStage(l, pt, text.title, id))}
+                shown={plan.shown} total={plan.total} all={all} setAll={setAll} />
+
+              <Picture data={data} ticks={ticks} cost={cost} buyer={buyer} purpose={purpose} ids={plan.ids} next={plan.next} to={plan.to} />
+
+              <div>
                 <div className="actions no-print">
-                  <button className="btn" onClick={downloadPDF}>{t('Download PDF')}</button>
+                  <button className="btn ghost" onClick={downloadPDF}>{t('Download PDF')}</button>
                   <WhatsApp pt={pt} purpose={purpose} text={text} />
                   <button className="btn ghost" onClick={onKeep} aria-disabled={full} disabled={full}>{mine?.facts ? t('Remove from compare') : t('Add to compare')}</button>
                 </div>
@@ -260,19 +298,14 @@ export default function App() {
                     : mine?.facts && (compareButton || <p className="hint">{t('Kept. Add one more place to compare them.')}</p>)}
                 </div>
                 {pdfError && <p className="search-error" role="alert">{t('The PDF could not be made. Use Print and choose “Save as PDF”.')}</p>}
-                {offline && <p className="search-error" role="alert">{t('Live data did not load. Check your connection or ad blocker. The checklists still work.')}</p>}
-                {isHindi() && <p className="note">{t('HINDI_NOTE')}</p>}
               </div>
-
-              <Picture data={data} ticks={ticks} cost={cost} buyer={buyer} purpose={purpose} ids={plan.ids} next={plan.next} />
-
-              <Purpose purpose={purpose} setPurpose={choose} stage={stage.id} setStage={id => setSaved(l => setStage(l, pt, text.title, id))}
-                hidden={plan.hidden.map(nameOf)} all={all} setAll={setAll} />
 
               <SectionNav items={nav} />
 
-              {nav.map(([id]) => <Fragment key={id}>{sections[id]}</Fragment>)}
-              <Sources />
+              <OpenSections value={[...plan.open, 'sources']}>
+                {nav.map(([id]) => <Fragment key={id}>{sections[id]}</Fragment>)}
+                <Sources />
+              </OpenSections>
             </>
           )}
         </main>
@@ -280,6 +313,7 @@ export default function App() {
       {comparing && kept.length > 0 && (
         <Compare places={kept} buyer={buyer} purpose={purpose} ids={plan.ids} onOpen={open} onRemove={p => setSaved(l => setFacts(l, p, p.name, undefined))} onClose={() => setComparing(false)} />
       )}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }
@@ -290,7 +324,6 @@ function progressOf({ ticks, cost, facts }) {
   return [n && t('{n} ticked', { n }), price && t('price {p}', { p: inWords(price) }), facts && t('in compare')].filter(Boolean).join(', ') || t('started');
 }
 
-/* The links scroll by script, because the address holds the place and must not change */
 function SectionNav({ items }) {
   const [cur, setCur] = useState(items[0][0]);
   const ref = useRef(null);
@@ -309,16 +342,9 @@ function SectionNav({ items }) {
     const bar = ref.current, a = bar?.querySelector('[aria-current]');
     if (a) bar.scrollTo({ left: a.offsetLeft - 16 });
   }, [cur]);
-  function go(e, id) {
-    e.preventDefault();
-    const h = document.getElementById(`${id}-h`);
-    document.getElementById(id).scrollIntoView({ behavior: scrollMode(), block: 'start' });
-    h.tabIndex = -1;
-    h.focus({ preventScroll: true });
-  }
   return (
     <nav className="secnav no-print" aria-label={t('Report sections')} ref={ref}>
-      {items.map(([id, l]) => <a key={id} href={`#${id}`} onClick={e => go(e, id)} aria-current={cur === id ? 'true' : undefined}>{t(l)}</a>)}
+      {items.map(([id, l]) => <a key={id} href={`#${id}`} onClick={e => { e.preventDefault(); goTo(id); }} aria-current={cur === id ? 'true' : undefined}>{t(l)}</a>)}
     </nav>
   );
 }

@@ -1,5 +1,5 @@
 /* Checklist ticks, kept in this browser and stored per place:
-   [{lat, lon, name, ticks: {key: true}, cost?: {price, building, ...}, stage?, facts?}]
+   [{lat, lon, rough?, name, ticks: {key: true}, cost?: {price, building, ...}, stage?, facts?}]
    facts = kept for comparing, see snapshot() in report.js. */
 import { dist } from './geo.js';
 import { purposeOf } from '../data/stages.js';
@@ -47,10 +47,12 @@ export const setFacts = (list, pt, name, facts) => save(list, pt, name, { facts 
 /* The place last changed comes first. A place with nothing filled in is dropped. */
 function save(list, pt, name, patch) {
   const cur = findSaved(list, pt);
-  const next = { ...(cur || { lat: pt.lat, lon: pt.lon, ticks: {} }), name, ...patch };
+  const next = { ...(cur || { lat: pt.lat, lon: pt.lon, ...(pt.rough && { rough: true }), ticks: {} }), name, ...patch };
   const rest = list.filter(p => p !== cur);
   return Object.keys(next.ticks).length || next.cost || next.stage || next.facts ? [next, ...rest] : rest;
 }
+
+export const removePlace = (list, p) => list.filter(x => x.lat !== p.lat || x.lon !== p.lon);
 
 /* Ticks used to be shared by every place. Give them to the first place opened after the update. */
 export function takeOldTicks() {
