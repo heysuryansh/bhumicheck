@@ -3,54 +3,66 @@ export const clKey = (list, gi, ii) => `${list}-${gi}-${ii}`;
 
 export const CHECKLIST = {
   resident:[
-    {g:"Title & ownership chain",items:[
-      {t:"Mother deed / parent documents",d:"Chain of title traced back ≥30 years to establish clear, marketable ownership.",c:true},
-      {t:"Current Sale Deed (registered)",d:"Registered conveyance in the seller's name; verify it matches the survey/khata records.",c:true,p:"saledeed"},
-      {t:"Encumbrance Certificate (EC)",d:"From Sub-Registrar — 30 yrs (or ≥13 yrs) showing no undisclosed mortgage, lien or litigation.",c:true,p:"ec"},
-      {t:"Khata / Property Card / 7-12 / Patta",d:"Mutation record in seller's name (Khata A — not B — in Karnataka; 7/12 in Maharashtra; Patta-Chitta in TN).",c:true,p:"khata"},
-      {t:"Survey sketch / Tippani / Akarband",d:"Confirms boundaries and survey-number extent match the physical plot.",c:false}
+    {g:"Ownership",items:[
+      {t:"Mother deed and parent documents",d:"They show who owned the land over the last 30 years or more, with no gaps.",c:true},
+      {t:"Current sale deed (registered)",d:"It must be in the seller's name and match the survey and khata records.",c:true,p:"saledeed"},
+      {t:"Encumbrance certificate (EC)",d:"From the Sub-Registrar, for 30 years or at least 13. It shows loans, claims and past sales on the property.",c:true,p:"ec"},
+      {t:"Khata, property card, 7/12 or patta",d:"The local record in the seller's name. It is Khata A (not B) in Karnataka, 7/12 in Maharashtra and patta-chitta in Tamil Nadu.",c:true,p:"khata"},
+      {t:"Survey sketch",d:"The boundaries and size on paper should match the plot on the ground. Also called tippani or akarband.",c:false}
     ]},
-    {g:"Approvals & statutory compliance",items:[
-      {t:"Approved layout / building plan",d:"Sanctioned by the competent planning authority (BDA/BMRDA/DTCP/municipal corp).",c:true},
-      {t:"Commencement Certificate (CC)",d:"Authority's permission that construction legally began.",c:false},
-      {t:"Occupancy Certificate (OC)",d:"Confirms the building is built per sanctioned plan & fit for occupation. Absence is a major red flag.",c:true,p:"oc"},
-      {t:"Completion Certificate",d:"Certifies construction completed as approved.",c:false},
-      {t:"RERA registration of project",d:"Mandatory for projects >500 sqm or >8 units. Verify number on the state RERA portal.",c:true,p:"rera"},
-      {t:"DC / land-use conversion certificate",d:"For plots — agricultural land legally converted to non-agricultural (residential) use.",c:true},
-      {t:"NOCs (fire, environment, airport height, pollution)",d:"As applicable to high-rises / large or sensitive-zone projects.",c:false}
+    {g:"Approvals",items:[
+      {t:"Approved layout or building plan",d:"Passed by the planning authority, such as BDA, DTCP or the municipal corporation.",c:true},
+      {t:"Commencement certificate (CC)",d:"Permission to start building.",c:false},
+      {t:"Occupancy certificate (OC)",d:"Says the building follows the approved plan and is fit to live in. Do not ignore a missing one.",c:true,p:"oc"},
+      {t:"Completion certificate",d:"Says the construction was finished as approved.",c:false},
+      {t:"RERA registration",d:"Needed for projects above 500 sq m or 8 flats. Check the number on the state portal.",c:true,p:"rera"},
+      {t:"Land conversion certificate (plots)",d:"Shows that farm land was legally changed to residential use.",c:true},
+      {t:"No-objection certificates",d:"Fire, environment, airport height and pollution, for tall buildings and large projects.",c:false}
     ]},
-    {g:"Dues, charges & registration",items:[
-      {t:"Latest property-tax paid receipts",d:"Up-to-date municipal tax with no arrears.",c:false},
-      {t:"Water / electricity connection & dues cleared",d:"Sanctioned load proof and no pending utility dues.",c:false},
-      {t:"Betterment / improvement charges receipts",d:"Authority development charges paid where applicable.",c:false},
-      {t:"Bank release / NOC (if previously mortgaged)",d:"Original-deed release and no-dues if the property was under loan.",c:true},
-      {t:"Society / association NOC (resale)",d:"No-dues and transfer NOC from the apartment owners' association.",c:false},
-      {t:"Registered Sale Agreement & stamp duty",d:"Agreement to sell + correct stamp duty and registration fee paid.",c:false}
+    {g:"Dues and registration",items:[
+      {t:"Property tax receipts",d:"Paid up to date, with nothing pending.",c:false},
+      {t:"Water and electricity",d:"Proof of the connection, and no unpaid bills.",c:false},
+      {t:"Betterment charges receipt",d:"The development fee paid to the authority, where it applies.",c:false},
+      {t:"Bank release letter",d:"If the property had a loan, get the bank's no-dues letter and the original deeds.",c:true},
+      {t:"Society no-objection letter (resale)",d:"From the residents' association, with no dues pending.",c:false},
+      {t:"Sale agreement and stamp duty",d:"The registered agreement, with the correct stamp duty and registration fee paid.",c:false},
+      {t:"Tax to hold back from the seller (TDS)",d:"If the seller lives in India, deduct 1% when the price is Rs 50 lakh or more. If the seller is an NRI the rate is much higher and has no minimum price, so ask a CA before you pay anything.",c:true}
     ]}
   ],
   nri:[
-    {g:"Eligibility & identity (FEMA)",items:[
-      {t:"FEMA eligibility confirmed",d:"NRIs/OCIs may buy residential & commercial property. CANNOT buy agricultural land, plantation or farmhouse (except by inheritance/gift).",c:true},
-      {t:"Valid Passport + Visa / OCI / PIO card",d:"Proof of NRI/OCI status for KYC and registration.",c:true,p:"oci"},
-      {t:"PAN card",d:"Mandatory for property registration and any tax filing in India.",c:true,p:"pan"},
-      {t:"Overseas + Indian address proof",d:"For KYC with bank, builder and registrar.",c:false}
+    {g:"Can you buy?",items:[
+      {t:"The property type is allowed",d:"NRIs and OCIs may buy homes and commercial property. They cannot buy farm land, a plantation or a farmhouse, except by gift or inheritance.",c:true},
+      {t:"Passport with visa or OCI card",d:"Proves your status to the bank and the registrar.",c:true,p:"oci"},
+      {t:"PAN card",d:"Needed to register the property and to file tax in India.",c:true,p:"pan"},
+      {t:"Address proof, overseas and Indian",d:"For the bank, the builder and the registrar.",c:false}
     ]},
-    {g:"Funds & banking channel",items:[
-      {t:"Payment via NRE / NRO / FCNR account only",d:"Routed through normal banking channels. No foreign-currency cash; no travellers cheques.",c:true},
-      {t:"Inward remittance / FIRC proof",d:"Foreign Inward Remittance Certificate if funds come from abroad — needed for future repatriation.",c:false},
-      {t:"Home-loan sanction (if financing)",d:"Indian banks lend to NRIs; EMIs payable via NRE/NRO or inward remittance.",c:false}
+    {g:"Paying for it",items:[
+      {t:"Pay only from an NRE, NRO or FCNR account",d:"Money must move through a bank. Foreign cash and traveller's cheques are not allowed.",c:true},
+      {t:"Proof of money sent from abroad (FIRC)",d:"Keep it. You will need it to take the money back out of India later.",c:false},
+      {t:"Home loan approval",d:"Indian banks lend to NRIs. You repay from an NRE or NRO account, or by transfer from abroad.",c:false}
     ]},
-    {g:"Representation & execution",items:[
-      {t:"Power of Attorney (if not present in India)",d:"Executed abroad, attested by Indian Embassy/Consulate OR apostilled, then stamped/adjudicated in India. Use a specific (not general) PoA.",c:true},
-      {t:"Trusted PoA holder / representative",d:"To sign, register and take possession on your behalf.",c:false}
+    {g:"Someone to act for you",items:[
+      {t:"Power of attorney, if you cannot be in India",d:"Sign it at the Indian embassy or get it apostilled, then have it stamped in India. Limit it to this one purchase.",c:true},
+      {t:"A person you trust to hold it",d:"They can sign, register and take possession for you.",c:false}
     ]},
-    {g:"Tax & repatriation",items:[
-      {t:"TDS if SELLER is an NRI (Sec 195)",d:"Buyer must deduct higher TDS (LTCG ~20%+surcharge/cess, STCG slab) and file Form 27Q. If seller is resident & price >Rs.50L, Sec 194-IA (1%) applies instead.",c:true},
-      {t:"Repatriation limits noted",d:"Up to USD 1 million/FY from NRO; sale proceeds of up to 2 residential properties repatriable under conditions. Consult a CA.",c:false},
-      {t:"CA / legal advisor engaged",d:"For FEMA compliance, tax planning and repatriation structuring — strongly recommended for NRIs.",c:true}
+    {g:"Tax and taking money out",items:[
+      {t:"Tax to hold back from the seller (TDS)",d:"If the seller is also an NRI, you must deduct tax before you pay: usually 12.5% plus surcharge and cess on long-term gains (Section 393(2), Income-tax Act 2025). If the seller lives in India, it is 1% when the price is Rs 50 lakh or more. The rules changed in 2026, so ask a CA for the exact amount and form.",c:true},
+      {t:"Limits on taking money out",d:"Up to USD 1 million a year from an NRO account. Sale money from up to two homes can be sent abroad, with conditions.",c:false},
+      {t:"A CA or legal adviser",d:"For FEMA rules, tax and sending money abroad.",c:true}
     ]}
   ]
 };
+
+/* What to look for on the state RERA portal */
+export const RERA_CHECKS = [
+  {g:"Check on the portal",items:[
+    {t:"The project is registered",d:"If it should be registered and is not, walk away.",c:true},
+    {t:"The number is valid today",d:"Compare the number the builder gave you with the portal, and look at the end date.",c:true},
+    {t:"The approved plans are uploaded",d:"You should be able to open the layout, the approvals and the land title papers.",c:false},
+    {t:"The builder's record",d:"Look at their other projects, delays and complaints.",c:false},
+    {t:"Carpet area and possession date",d:"Both should match what the builder told you. Carpet area is not the super built-up area.",c:true}
+  ]}
+];
 
 /* What to check in person. Section numbers refer to the RERA Act, 2016. */
 export const SITE_VISIT = [
@@ -81,8 +93,8 @@ export const SITE_VISIT = [
   ]},
   {g:"Ask the builder or seller",items:[
     {t:"The full price in writing",d:"Every charge: parking, floor rise, club, deposits, maintenance, GST, stamp duty and registration.",c:true},
-    {t:"Copies of the approvals and title papers",d:"RERA certificate, sanctioned plan, title documents and the commencement or occupancy certificate. Use the checklist in section 07.",c:true},
-    {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Go through the draft with section 09, then show it to your lawyer.",c:true},
+    {t:"Copies of the approvals and title papers",d:"RERA certificate, sanctioned plan, title documents and the commencement or occupancy certificate. Use the Documents checklist.",c:true},
+    {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Go through the draft with the Builder's agreement checklist, then show it to your lawyer.",c:true},
     {t:"Possession date, delay interest and repairs",d:"Get the date in writing. RERA gives you interest for delay (Section 18) and free repair of defects reported within five years of possession (Section 14(3)).",c:false}
   ]}
 ];

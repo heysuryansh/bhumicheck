@@ -2,93 +2,84 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-function pinIcon() {
-  return L.divIcon({
-    className: 'bpin', iconSize: [30, 42], iconAnchor: [15, 41],
-    html: '<svg width="30" height="42" viewBox="0 0 30 42" xmlns="http://www.w3.org/2000/svg"><path d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z" fill="#B0392B" stroke="#7a241a" stroke-width="1.5"/><circle cx="15" cy="14.5" r="5" fill="#F1EEE3"/></svg>'
-  });
-}
+const BHOPAL = [23.235, 77.425];
 
-export default function MapPanel({ pt, onPick, planXyz }) {
-  const elRef = useRef(null);
-  const mapRef = useRef(null);
-  const markerRef = useRef(null);
-  const ctlRef = useRef(null);
-  const planRef = useRef(null);
+const pinIcon = () => L.divIcon({
+  className: 'bpin', iconSize: [30, 42], iconAnchor: [15, 41],
+  html: '<svg width="30" height="42" viewBox="0 0 30 42" xmlns="http://www.w3.org/2000/svg"><path d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z" fill="#1B0529" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="14.5" r="5.5" fill="#7AF1B7"/></svg>'
+});
+
+const LAYERS = {
+  // ISRO Bhuvan land use for Karnataka. Host and layer verified 02-Jul-2026.
+  landuse: () => L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
+    layers: 'basemap:KA_LULC', format: 'image/png', transparent: true, opacity: 0.55, attribution: '© NRSC / ISRO Bhuvan'
+  }),
+  plan: url => L.tileLayer(url, { maxZoom: 19, opacity: 0.75, attribution: 'Plan: planning authority, placed by Mapwarper' })
+};
+
+/* overlays: [{id, label, url?}] for this place. shown: {id: true} */
+export default function MapPanel({ pt, onPick, places, overlays, shown, setShown }) {
+  const elRef = useRef(null), mapRef = useRef(null), markerRef = useRef(null), dotsRef = useRef(null);
+  const pickRef = useRef(onPick);
   const [failed, setFailed] = useState(false);
-  const [mLat, setMLat] = useState('');
-  const [mLon, setMLon] = useState('');
+  useEffect(() => { pickRef.current = onPick; });
 
-  // init once
   useEffect(() => {
     if (!elRef.current || mapRef.current) return;
     try {
-      const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
-      const map = L.map(elRef.current, { zoomControl: true, layers: [osm] }).setView([12.9, 77.6], 11);
-      // ISRO Bhuvan Karnataka LULC — host + layer verified via GetCapabilities/GetMap, 02-Jul-2026.
-      const bhuvan = L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
-        layers: 'basemap:KA_LULC', format: 'image/png', transparent: true, opacity: 0.55,
-        attribution: '© NRSC / ISRO Bhuvan (indicative LULC)'
-      });
-      ctlRef.current = L.control.layers({ OpenStreetMap: osm },
-        { 'Bhuvan land-use (Karnataka, indicative)': bhuvan }, { collapsed: false }).addTo(map);
-      map.on('click', e => onPick(e.latlng.lat, e.latlng.lng));
+      const map = L.map(elRef.current).setView(BHOPAL, 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+      map.on('click', e => { const c = e.latlng.wrap(); pickRef.current(c.lat, c.lng); });
+      dotsRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
     } catch (err) {
       console.warn('map init failed', err);
       setFailed(true);
     }
-    return () => { if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; } };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { mapRef.current?.remove(); mapRef.current = null; markerRef.current = null; };
   }, []);
 
-  // pin + recentre on point change
+  // pin
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !pt) return;
-    if (markerRef.current) markerRef.current.setLatLng([pt.lat, pt.lon]);
-    else markerRef.current = L.marker([pt.lat, pt.lon], { icon: pinIcon() }).addTo(map);
+    if (!map) return;
+    markerRef.current?.remove();
+    markerRef.current = null;
+    if (!pt) return;
+    markerRef.current = L.marker([pt.lat, pt.lon], { icon: pinIcon(), keyboard: false, interactive: false }).addTo(map);
     map.setView([pt.lat, pt.lon], Math.max(map.getZoom(), 14));
   }, [pt]);
 
-  // master-plan sheet overlay lifecycle
+  // nearby places
   useEffect(() => {
-    const map = mapRef.current, ctl = ctlRef.current;
-    if (!map || !ctl) return;
-    if (planRef.current) {
-      try { map.removeLayer(planRef.current); ctl.removeLayer(planRef.current); } catch (e) { /* noop */ }
-      planRef.current = null;
-    }
-    if (!planXyz) return;
-    planRef.current = L.tileLayer(planXyz[1], {
-      maxZoom: 19, opacity: .75,
-      attribution: 'Plan sheet: planning authority · georef: Mapwarper community'
+    const dots = dotsRef.current;
+    if (!mapRef.current || !dots) return;
+    dots.clearLayers();
+    places.forEach(p => {
+      const el = document.createElement('span'); // map data is untrusted text, so never pass it as HTML
+      el.textContent = `${p.name} (${p.one})`;
+      L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#6B2FA0', fillOpacity: 1 }).bindTooltip(el).addTo(dots);
     });
-    ctl.addOverlay(planRef.current, 'Master-plan sheet: ' + planXyz[0]);
-  }, [planXyz]);
+  }, [places]);
 
-  function useManual() {
-    const la = parseFloat(mLat), lo = parseFloat(mLon);
-    if (isNaN(la) || isNaN(lo)) { alert('Enter valid numeric latitude and longitude.'); return; }
-    if ((la < 6 || la > 38 || lo < 67 || lo > 98) &&
-      !confirm('These coordinates look outside India. Continue anyway?')) return;
-    onPick(la, lo);
-  }
+  // overlays
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const on = overlays.filter(o => shown[o.id]).map(o => LAYERS[o.id](o.url).addTo(map));
+    return () => on.forEach(l => l.remove());
+  }, [overlays, shown]);
 
-  if (failed) {
-    return (
-      <div className="mapfallback">
-        <h4>Map blocked here — enter coordinates instead</h4>
-        <p>The interactive map could not initialise. The full dossier still works — search a place above, or type a lat/long below.</p>
-        <div className="row">
-          <input type="number" step="0.00001" placeholder="Latitude e.g. 12.8951" value={mLat} onChange={e => setMLat(e.target.value)} />
-          <input type="number" step="0.00001" placeholder="Longitude e.g. 77.6446" value={mLon} onChange={e => setMLon(e.target.value)} />
-          <button className="btn" style={{ flex: 'none' }} onClick={useManual}>Use</button>
-        </div>
-        <small>Tip: long-press your spot in Google Maps to copy its coordinates, then paste here.</small>
-      </div>
-    );
-  }
-  return <div id="map" ref={elRef} />;
+  if (failed) return <div className="failed">The map did not load. Search still works, and you can paste coordinates such as 23.2119, 77.4340 into the search box.</div>;
+  return (
+    <>
+      <div id="map" ref={elRef} role="region" aria-label="Map" />
+      {overlays.map(o => (
+        <label className="layer" key={o.id}>
+          <input type="checkbox" checked={!!shown[o.id]} onChange={e => setShown(s => ({ ...s, [o.id]: e.target.checked }))} />
+          {o.label}
+        </label>
+      ))}
+    </>
+  );
 }

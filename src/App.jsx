@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { fetchPlace, fetchWeather, fetchAir, fetchAmenities, fetchNUIS, searchPlace } from './lib/api.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities, fetchNUIS } from './lib/api.js';
+import { placeText, heightOf, warningsFor, amenityRows } from './lib/report.js';
+import { loadSaved, storeSaved, findSaved, setTick, takeOldTicks } from './lib/saved.js';
+import { aqiClass, fmtKm } from './lib/geo.js';
 import { mpXyzFor, mpCogFor } from './data/masterplans.js';
+import { resolveRERA } from './data/rera.js';
+import SearchBox from './components/SearchBox.jsx';
 import MapPanel from './components/MapPanel.jsx';
-import Identity from './components/Identity.jsx';
 import Environment from './components/Environment.jsx';
 import RiskFlags from './components/RiskFlags.jsx';
 import Connectivity from './components/Connectivity.jsx';
@@ -13,158 +17,217 @@ import SiteVisit from './components/SiteVisit.jsx';
 import AgreementFlags from './components/AgreementFlags.jsx';
 import Sources from './components/Sources.jsx';
 
-const CL_LS_KEY = 'bhumicheck-checklist-v1';
+const NAV = [
+  ['risks', 'Risks'], ['nearby', 'Nearby'], ['air', 'Air'], ['zoning', 'Zoning'], ['rera', 'RERA'],
+  ['documents', 'Documents'], ['visit', 'Site visit'], ['agreement', 'Agreement']
+];
+const LOADERS = { P: fetchPlace, W: fetchWeather, A: fetchAir, T: fetchTerrain, AM: fetchAmenities };
+const isPhone = () => window.matchMedia('(max-width:920px)').matches;
+const scrollMode = () => (window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
 
 export default function App() {
-  const [pt, setPt] = useState(null);                 // {lat, lon}
-  const [data, setData] = useState(null);             // {gen,P,W,A,AM,nuis,allBlocked,loading}
+  const [pt, setPt] = useState(null);       // {lat, lon, label}
+  const [data, setData] = useState(null);   // pt + gen, P, W, A, T, AM, nuis. undefined = loading, null = failed
   const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [activeTab, setActiveTab] = useState('resident');
-  const [clState, setClState] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(CL_LS_KEY)) || {}; } catch { return {}; }
-  });
-  const reportRef = useRef(null);
-  const seq = useRef(0);
+  const [buyer, setBuyer] = useState('resident');
+  const [saved, setSaved] = useState(loadSaved);
+  const [shown, setShown] = useState({});
+  const [pdfError, setPdfError] = useState(false);
+  const reportRef = useRef(null), inputRef = useRef(null), seq = useRef(0);
+
+  useEffect(() => { storeSaved(saved); }, [saved]);
+
+  // Each source loads on its own, so a slow or failed one never holds up the rest
+  function load(key, at, mySeq) {
+    const set = v => { if (seq.current === mySeq) setData(d => (d ? { ...d, [key]: v } : d)); };
+    set(undefined);
+    return LOADERS[key](at.lat, at.lon).then(v => { set(v ?? null); return v; }, () => { set(null); return null; });
+  }
 
   useEffect(() => {
-    try { localStorage.setItem(CL_LS_KEY, JSON.stringify(clState)); } catch { /* private mode */ }
-  }, [clState]);
-
-  // Build the dossier whenever a point is marked
-  useEffect(() => {
-    if (!pt) return;
-    const mySeq = ++seq.current;
-    const gen = new Date();
-    setData({ ...pt, gen, loading: true });
-    (async () => {
-      // Amenities can be slow or rate-limited, so they load on their own and never hold up the report
-      const amenitiesP = fetchAmenities(pt.lat, pt.lon).catch(() => null);
-      const [place, weather, air] = await Promise.allSettled([
-        fetchPlace(pt.lat, pt.lon), fetchWeather(pt.lat, pt.lon), fetchAir(pt.lat, pt.lon)
-      ]);
-      if (seq.current !== mySeq) return; // stale — user re-marked
-      const P = place.value || {}, W = weather.value || {}, A = air.value || {};
-      const allBlocked = !place.value && !weather.value && !air.value;
-      setData({ ...pt, gen, P, W, A, AM: undefined, nuis: undefined, allBlocked, loading: false });
-      amenitiesP.then(am => { if (seq.current === mySeq) setData(d => d ? { ...d, AM: am } : d); });
-      // NUIS is a second-stage live query keyed on detected state
-      fetchNUIS(pt.lat, pt.lon, P.address && P.address.state)
-        .then(n => { if (seq.current === mySeq) setData(d => d ? { ...d, nuis: n || null } : d); })
-        .catch(() => { if (seq.current === mySeq) setData(d => d ? { ...d, nuis: null } : d); });
-    })();
-    if (window.matchMedia('(max-width:920px)').matches) {
-      setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
-    }
+    const mySeq = ++seq.current; // answers for an earlier place are dropped
+    setShown({});
+    setPdfError(false);
+    if (!pt) { setData(null); return; }
+    setData({ ...pt, gen: new Date() });
+    for (const k of ['W', 'A', 'T', 'AM']) load(k, pt, mySeq);
+    load('P', pt, mySeq)
+      .then(P => fetchNUIS(pt.lat, pt.lon, P?.address?.state)).catch(() => null)
+      .then(n => { if (seq.current === mySeq) setData(d => (d ? { ...d, nuis: n } : d)); });
+    if (isPhone()) setTimeout(() => reportRef.current?.scrollIntoView({ behavior: scrollMode(), block: 'start' }), 200);
   }, [pt]);
 
-  function retryAmenities() {
-    if (!pt) return;
-    const mySeq = seq.current;
-    setData(d => d ? { ...d, AM: undefined } : d);
-    fetchAmenities(pt.lat, pt.lon).catch(() => null)
-      .then(am => { if (seq.current === mySeq) setData(d => d ? { ...d, AM: am } : d); });
+  // Folded checklists must be open on paper
+  useEffect(() => {
+    let closed = [];
+    const before = () => { closed = [...document.querySelectorAll('details:not([open])')]; closed.forEach(d => { d.open = true; }); };
+    const after = () => closed.forEach(d => { d.open = false; });
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, []);
+
+  function open(p) {
+    const old = takeOldTicks();
+    if (old && !saved.length) setSaved([{ lat: p.lat, lon: p.lon, name: p.name || 'Selected point', ticks: old }]);
+    setQuery(p.name || '');
+    setPt({ lat: p.lat, lon: p.lon, label: p.name || '' });
   }
 
-  async function onSearch() {
-    const q = query.trim(); if (!q) return;
-    setSearching(true);
-    try {
-      const hit = await searchPlace(q);
-      if (hit) setPt(hit);
-      else alert('Place not found. Try a more specific name or drop a pin manually.');
-    } catch { alert('Search failed — drop a pin on the map instead.'); }
-    setSearching(false);
+  function startOver() {
+    setPt(null);
+    setQuery('');
+    window.scrollTo({ top: 0, behavior: scrollMode() });
+    inputRef.current?.focus({ preventScroll: true });
   }
 
-  const xyz = pt ? mpXyzFor(pt.lat, pt.lon) : null;
+  function showPlan() {
+    setShown(s => ({ ...s, plan: true }));
+    document.getElementById('map')?.scrollIntoView({ behavior: scrollMode(), block: 'center' });
+  }
+
+  async function downloadPDF() {
+    setPdfError(false);
+    try { (await import('./lib/pdf.js')).generatePDF(data, buyer, ticks); } catch (e) { console.error(e); setPdfError(true); }
+  }
+
+  const text = data && placeText(data);
+  const mine = findSaved(saved, pt);
+  const ticks = mine?.ticks || {};
+  const onTick = (key, on) => setSaved(l => setTick(l, pt, text.title, key, on));
+  const others = saved.filter(p => p !== mine);
+  const xyz = useMemo(() => (pt ? mpXyzFor(pt.lat, pt.lon) : null), [pt]);
   const cogs = pt ? mpCogFor(pt.lat, pt.lon) : [];
-  const elev = data && data.W && typeof data.W.elevation === 'number' ? Math.round(data.W.elevation) : null;
-  const genLabel = (data ? data.gen : new Date()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const state = text?.state;
+  const overlays = useMemo(() => [
+    ...(xyz ? [{ id: 'plan', label: `Show ${xyz[0]}`, url: xyz[1] }] : []),
+    ...(state === 'Karnataka' ? [{ id: 'landuse', label: 'Show current land use (ISRO)' }] : [])
+  ], [xyz, state]);
+  const am = data?.AM;
+  const places = useMemo(() => amenityRows(data).flatMap(r => r.nearest.map(p => ({ ...p, one: r.one }))), [am]);
+  const ready = data && ['P', 'W', 'A', 'T'].every(k => data[k] !== undefined);
+  const offline = data && ['P', 'W', 'A', 'T'].every(k => data[k] === null);
+  const retry = k => load(k, pt, seq.current);
 
   return (
     <>
       <header className="titleblock">
-        <svg className="contour" preserveAspectRatio="none" viewBox="0 0 1200 120">
-          <g fill="none" stroke="#F1EEE3" strokeWidth="1">
-            <path d="M0,60 Q150,20 300,55 T600,50 T900,58 T1200,45" />
-            <path d="M0,75 Q150,40 300,72 T600,66 T900,74 T1200,62" />
-            <path d="M0,92 Q150,58 300,90 T600,84 T900,92 T1200,80" />
-            <path d="M0,40 Q150,8 300,38 T600,32 T900,42 T1200,28" />
-          </g>
-        </svg>
         <div className="tb-inner">
-          <img className="tb-mark" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="64" height="64" />
+          <img className="tb-mark" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="56" height="56" />
           <div className="tb-title">
-            <h1>BhūmiCheck</h1>
-            <p>Location Insights &amp; First-Time Buyer Dossier · India</p>
-          </div>
-          <div className="tb-meta">
-            <div>SHEET <b>{pt ? `${Math.abs(pt.lat).toFixed(2)}N-${Math.abs(pt.lon).toFixed(2)}E` : '—'}</b></div>
-            <div>GEN <b>{genLabel}</b></div>
-            <div>DATUM <b>WGS-84</b></div>
+            <h1 aria-label="BhūmiCheck"><span aria-hidden="true">Bh<span className="tb-u">u</span>miCheck</span></h1>
+            <p>Check a place before you buy</p>
           </div>
         </div>
       </header>
 
-      <div className="wrap">
-        <aside className="panel no-print">
-          <div className="searchbar">
-            <input value={query} onChange={e => setQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') onSearch(); }}
-              type="text" placeholder="Search place (e.g. Singasandra, Bengaluru)" />
-            <button className="btn" disabled={searching} onClick={onSearch}>{searching ? '…' : 'Search'}</button>
-          </div>
-          <MapPanel pt={pt} onPick={(lat, lon) => setPt({ lat, lon })} planXyz={xyz} />
-          <div className="map-hint">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7C857C" strokeWidth="2">
-              <path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" />
-            </svg>
-            <span><b>Drop a pin</b> anywhere, or search a place. In Karnataka, toggle the <b>Bhuvan land-use overlay</b> (top-right layer control) for indicative zoning context.</span>
-          </div>
-          <div className="coordbar">
-            <span><span className="k">LAT</span> <span className="v">{pt ? pt.lat.toFixed(5) : '—'}</span></span>
-            <span><span className="k">LON</span> <span className="v">{pt ? pt.lon.toFixed(5) : '—'}</span></span>
-            <span><span className="k">ELEV</span> <span className="v">{elev != null ? elev + ' m' : '—'}</span></span>
-          </div>
-          <p className="foot" style={{ marginTop: 12 }}>
-            Live data: Open-Meteo (weather, air, elevation), OpenStreetMap / Nominatim (place &amp; amenities), ISRO Bhuvan WMS (indicative land-use &amp; NUIS urban land-use). No login or key required. Statutory layers (master-plan zoning, RERA, title) link out to official portals — <b>no free coordinate API exists for them</b>.
-          </p>
-        </aside>
+      <div className={`wrap ${data ? '' : 'is-empty'}`}>
+        <div className="panel no-print">
+          <SearchBox query={query} setQuery={setQuery} onPick={open} current={text?.title} inputRef={inputRef} />
+          {others.length > 0 && (
+            <div className="saved">
+              <h2>Places you have started</h2>
+              <ul>
+                {others.map(p => (
+                  <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{Object.keys(p.ticks).length} ticked</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <MapPanel pt={pt} onPick={(lat, lon) => open({ lat, lon })} places={places} overlays={overlays} shown={shown} setShown={setShown} />
+          <p className="hint">Or tap the map to drop a pin.</p>
+        </div>
 
-        <main className="report" id="report" ref={reportRef}>
+        <main className="report" ref={reportRef}>
+          <p className="sr-only" role="status">{data && (ready ? `Report ready for ${text.title}` : 'Loading the report')}</p>
           {!data ? (
-            <div className="empty">
-              <div className="ico">⌖</div>
-              <h2>No location marked yet</h2>
-              <p>Drop a pin on the map or search a place to generate a full insights dossier — livability, environment, risk flags, connectivity, plus RERA, the complete document checklist for resident &amp; NRI buyers, a site visit checklist, and red flags to look for in the builder&rsquo;s agreement.</p>
+            <div className="intro">
+              <h2>Buying a home or a plot?</h2>
+              <p>Search the place to see its risks, air and what is nearby. Then use the checklists for the papers, the site visit and the builder's agreement.</p>
+              <p className="hint">Free, no sign-up. Your ticks stay in this browser.</p>
             </div>
           ) : (
-            <div>
-              <div className="actionbar no-print">
-                <button className="btn" onClick={async () => (await import('./lib/pdf.js')).generatePDF(data, activeTab, clState)}>⤓ Download PDF Report</button>
-                <button className="btn ghost" onClick={() => window.print()}>🖨 Print View</button>
-                <button className="btn ghost" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }}>↻ Mark Another</button>
-              </div>
-              {data.allBlocked && !data.loading && (
-                <div className="netwarn no-print">
-                  <strong>⚠ Live data unreachable.</strong> Identity, weather, air and amenities could not load — check your connection or ad-blocker. Zoning links, RERA directory and document checklists below work regardless.
+            <>
+              <div className="rep-head">
+                <h2>{!data.label && data.P === undefined ? 'Finding this place…' : text.title}</h2>
+                <p>{text.area}</p>
+                <p className="hint">{text.coords}{heightOf(data) != null && `, ${heightOf(data)} m above sea level`}. Checked on {data.gen.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+                {text.outside && <p className="search-error">This point is outside India. The checklists and portals here are for India only.</p>}
+                <div className="actions no-print">
+                  <button className="btn" onClick={downloadPDF}>Download PDF</button>
+                  <button className="btn ghost" onClick={() => window.print()}>Print</button>
+                  <button className="btn ghost" onClick={startOver}>Check another place</button>
                 </div>
-              )}
-              <Identity data={data} />
-              <Environment data={data} />
-              <RiskFlags data={data} />
-              <Connectivity data={data} onRetry={retryAmenities} />
-              <Zoning data={data} xyz={xyz} cogs={cogs} />
-              <Rera data={data} />
-              <DocChecklist activeTab={activeTab} setActiveTab={setActiveTab} clState={clState} setClState={setClState} />
-              <SiteVisit clState={clState} setClState={setClState} />
-              <AgreementFlags clState={clState} setClState={setClState} />
+                {pdfError && <p className="search-error" role="alert">The PDF could not be made. Use Print and choose “Save as PDF”.</p>}
+                {offline && <p className="search-error" role="alert">Live data did not load. Check your connection or ad blocker. The checklists still work.</p>}
+              </div>
+
+              <Summary data={data} ticks={ticks} />
+
+              <SectionNav />
+
+              <RiskFlags data={data} onRetry={retry} />
+              <Connectivity data={data} onRetry={retry} />
+              <Environment data={data} onRetry={retry} />
+              <Zoning data={data} xyz={xyz} cogs={cogs} onShowPlan={showPlan} />
+              <Rera data={data} ticks={ticks} onTick={onTick} />
+              <DocChecklist buyer={buyer} setBuyer={setBuyer} ticks={ticks} onTick={onTick} />
+              <SiteVisit ticks={ticks} onTick={onTick} />
+              <AgreementFlags ticks={ticks} onTick={onTick} />
               <Sources />
-            </div>
+            </>
           )}
         </main>
       </div>
     </>
+  );
+}
+
+/* The answer first: what we found, in four lines */
+function Summary({ data, ticks }) {
+  const warnings = warningsFor(data);
+  const aqi = data.A?.current?.us_aqi;
+  const near = amenityRows(data, 1).filter(r => r.count && r.title !== 'Banks and ATMs' && r.title !== 'Pharmacies');
+  const rera = resolveRERA(placeText(data).state);
+  const wait = 'Loading…', none = 'Did not load';
+  const rows = [
+    ['Warnings', warnings.length ? warnings.map(w => w.title).join('. ')
+      : data.T === undefined || data.W === undefined ? wait
+        : data.T === null ? none : 'None in the data we have. Ask about flooding.', warnings.length > 0],
+    ['Nearest', data.AM === undefined ? wait : data.AM === null ? none
+      : near.map(r => `${r.one} ${fmtKm(r.nearest[0].d)}`).join(', ') || 'Nothing on the map nearby'],
+    ['Air now', data.A === undefined ? wait : aqi == null ? none : `${aqiClass(aqi)[1]} (${Math.round(aqi)})`],
+    ['Next step', data.P === undefined ? wait : rera.n ? `Look up the project on ${rera.n}` : 'Check the approvals with the planning office'],
+    ['Your ticks', Object.keys(ticks).length ? `${Object.keys(ticks).length} so far` : 'None yet']
+  ];
+  return (
+    <dl className="summary">
+      {rows.map(([k, v, warn]) => <div key={k} className={warn ? 'is-warn' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  );
+}
+
+function SectionNav() {
+  const [cur, setCur] = useState(NAV[0][0]);
+  const ref = useRef(null);
+  useEffect(() => {
+    // The current section is the last one whose top has passed under the bar
+    const onScroll = () => {
+      let id = NAV[0][0];
+      for (const [k] of NAV) if (document.getElementById(k)?.getBoundingClientRect().top < 120) id = k;
+      setCur(id);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => {
+    const bar = ref.current, a = bar?.querySelector('[aria-current]');
+    if (a) bar.scrollTo({ left: a.offsetLeft - 16 });
+  }, [cur]);
+  return (
+    <nav className="secnav no-print" aria-label="Report sections" ref={ref}>
+      {NAV.map(([id, l]) => <a key={id} href={`#${id}`} aria-current={cur === id ? 'true' : undefined}>{l}</a>)}
+    </nav>
   );
 }
