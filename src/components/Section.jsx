@@ -1,13 +1,42 @@
-export default function Section({ num, title, tag, children }) {
+/* One report section, plus the small pieces every section shares. */
+export default function Section({ id, title, children }) {
   return (
-    <div className="section">
-      <div className="sec-head">
-        <span className="sec-num">{num}</span>
-        <h3>{title}</h3>
-        {tag && <span className="sec-tag">{tag}</span>}
-      </div>
-      <div className="sec-body">{children}</div>
-    </div>
+    <section className="section" id={id} aria-labelledby={`${id}-h`}>
+      <h3 id={`${id}-h`}>{title}</h3>
+      {children}
+    </section>
   );
 }
-export const Skel = ({ children = '⟳ Fetching live data…' }) => <p className="skel">{children}</p>;
+
+export const Loading = ({ children = 'Loading…' }) => (
+  <div className="loading"><span className="spinner" aria-hidden="true" />{children}</div>
+);
+
+export const Failed = ({ children, onRetry }) => (
+  <div className="failed">
+    <AlertIcon />
+    <span>{children}</span>
+    {onRetry && <button className="btn ghost small no-print" onClick={onRetry}>Try again</button>}
+  </div>
+);
+
+export const AlertIcon = () => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5zM12 10v4.5M12 17.2v.3" /></svg>
+);
+
+/* Link to another site. It opens in a new tab, and says so. */
+export const Ext = ({ href, className = '', children }) => (
+  <a className={className} href={href} target="_blank" rel="noopener noreferrer">
+    {children}
+    <svg className="icon ext" viewBox="0 0 24 24" role="img" aria-label="(opens in a new tab)"><path d="M8 5h11v11M19 5 6 18" /></svg>
+  </a>
+);
+
+/* A finding or task with an optional button */
+export const Row = ({ title, action, warn, children }) => (
+  <div className={`row ${warn ? 'warn' : ''}`}>
+    {warn && <AlertIcon />}
+    <div className="row-text"><h4>{title}</h4><p>{children}</p></div>
+    {action}
+  </div>
+);

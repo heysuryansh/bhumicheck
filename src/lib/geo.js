@@ -4,13 +4,15 @@ export function dist(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
 }
 
+/* US AQI bands: [style, label] */
 export function aqiClass(v) {
-  if (v == null) return ['info', '—'];
+  if (v == null) return ['', ''];
   if (v <= 50) return ['good', 'Good'];
   if (v <= 100) return ['mod', 'Moderate'];
-  if (v <= 150) return ['bad', 'Unhealthy (sensitive)'];
+  if (v <= 150) return ['bad', 'Unhealthy for sensitive people'];
   if (v <= 200) return ['bad', 'Unhealthy'];
-  return ['bad', 'Very Unhealthy'];
+  if (v <= 300) return ['bad', 'Very unhealthy'];
+  return ['bad', 'Hazardous'];
 }
 
 export const fmtKm = d => (d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km');

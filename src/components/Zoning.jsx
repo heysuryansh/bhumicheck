@@ -1,73 +1,37 @@
-import Section, { Skel } from './Section.jsx';
+import Section, { Ext, Row } from './Section.jsx';
 
+/* Home pages of the planning authorities, so the button names the authority and not a plan */
 const AUTHORITIES = [
-  [/bengaluru|bangalore/, { u: 'https://bdabangalore.org/', n: 'BDA Revised Master Plan' }],
-  [/delhi/, { u: 'https://dda.gov.in/', n: 'DDA Master Plan for Delhi' }],
-  [/mumbai/, { u: 'https://mcgm.gov.in/', n: 'MCGM Development Plan' }],
-  [/hyderabad/, { u: 'https://www.hmda.gov.in/', n: 'HMDA Master Plan' }],
-  [/chennai/, { u: 'https://www.cmdachennai.gov.in/', n: 'CMDA Master Plan' }]
+  [/^(bengaluru|bangalore)/i, 'https://bdakarnataka.in/', 'Bangalore Development Authority'],
+  [/delhi/i, 'https://dda.gov.in/', 'Delhi Development Authority'],
+  [/^mumbai/i, 'https://mcgm.gov.in/', 'Mumbai municipal corporation'],
+  [/^hyderabad/i, 'https://www.hmda.gov.in/', 'Hyderabad development authority (HMDA)'],
+  [/^chennai/i, 'https://www.cmdachennai.gov.in/', 'Chennai development authority (CMDA)'],
+  [/^madhya pradesh/i, 'https://mptownplan.gov.in/', 'MP Town and Country Planning']
 ];
 
-export default function Zoning({ data, xyz, cogs }) {
-  if (data.loading) return <Section num="05" title="Zoning & Master Plan" tag="link-out"><Skel /></Section>;
-  const a = (data.P || {}).address || {};
-  const city = (a.city || a.state_district || a.state || '').toLowerCase();
-  const hit = AUTHORITIES.find(x => x[0].test(city));
-  const planLink = hit ? hit[1] : { u: 'https://bhuvan.nrsc.gov.in/', n: 'ISRO Bhuvan (land-use / thematic layers)' };
-  const isKA = /karnataka/i.test(a.state || '');
-  const tag = xyz || cogs.length ? 'sheet + link-out' : 'link-out';
+export default function Zoning({ data, xyz, cogs, onShowPlan }) {
+  const a = data.P?.address || {};
+  const names = [a.city, a.state_district, a.state].filter(Boolean);
+  const hit = AUTHORITIES.find(x => names.some(n => x[0].test(n)));
 
   return (
-    <Section num="05" title="Zoning & Master Plan" tag={tag}>
+    <Section id="zoning" title="Zoning and land use">
+      <p>The zone decides what you may legally build. No public data source gives it for a single plot, so confirm it with the planning office.</p>
+      <Row title="Ask for the zone of your survey number"
+        action={hit && <Ext className="btn ghost" href={hit[1]}>Open website</Ext>}>
+        {hit ? <>Your planning office is {hit[2]}.</> : 'Ask the municipal corporation or the town planning office.'} Get the answer in writing.
+      </Row>
       {xyz && (
-        <div className="lrow">
-          <div className="lt">
-            <b>Statutory plan sheet under your pin</b>
-            <span><b>{xyz[0]}</b> is loaded as a map overlay — toggle <b>“Master-plan sheet”</b> in the map layers control (top-right) and read the zone colour at your exact pin against the plan legend. Georeferenced sheet <span className="inf">COMMUNITY-GEOREF</span> — verify against the authority original.</span>
-          </div>
-        </div>
+        <Row title={xyz[0]} action={<button className="btn ghost no-print" onClick={onShowPlan}>Show on the map</button>}>
+          A scan of the plan, placed on the map by volunteers. It can be off by tens of metres.
+        </Row>
       )}
       {cogs.length > 0 && (
-        <div className="lrow">
-          <div className="lt">
-            <b>Georeferenced master plan available</b>
-            <span>Covers this area: <b>{cogs.join(', ')}</b>. View the full plan raster over a base map, free.</span>
-          </div>
-          <a className="btn ghost" target="_blank" rel="noopener noreferrer" href="https://datsvarun.github.io/master-plan-viewer/">Open Master Plan Viewer ↗</a>
-        </div>
+        <Row title="Master plan scans for this area" action={<Ext className="btn ghost" href="https://datsvarun.github.io/master-plan-viewer/">Open plan viewer</Ext>}>
+          {cogs.join(', ')}.
+        </Row>
       )}
-      {data.nuis === undefined && (
-        <div className="lrow"><div className="lt"><b>Land-use class at pin (live)</b><span className="skel">⟳ Querying ISRO Bhuvan NUIS…</span></div></div>
-      )}
-      {data.nuis && (
-        <div className="lrow">
-          <div className="lt">
-            <b>Land-use class at pin (live)</b>
-            <span><b>{data.nuis.cls}</b> — ISRO Bhuvan NUIS 1:10k urban land-use <span className="inf">INDICATIVE</span> (existing use as surveyed, not the proposed statutory zone)</span>
-          </div>
-        </div>
-      )}
-      <div className="lrow">
-        <div className="lt">
-          <b>Statutory zoning / land-use</b>
-          <span>Whether your plot is residential, commercial, green-belt, agricultural or reserved — this decides what you can legally build.</span>
-        </div>
-        <a className="btn ghost" target="_blank" rel="noopener noreferrer" href={planLink.u}>Open {planLink.n} ↗</a>
-      </div>
-      <div className="lrow">
-        <div className="lt">
-          <b>Indicative land-use overlay</b>
-          <span>
-            {isKA
-              ? <>Toggle the <b>Bhuvan land-use overlay</b> on the map (top-right) to see broad LULC class around your pin.</>
-              : <>ISRO Bhuvan LULC shows broad land-use class — useful context, not statutory zoning.</>}
-          </span>
-        </div>
-        <a className="btn ghost" target="_blank" rel="noopener noreferrer" href="https://bhuvan.nrsc.gov.in/">Open Bhuvan ↗</a>
-      </div>
-      <div className="note gap">
-        <b>Honest status:</b> there is still <b>no official public API</b> returning the statutory zone as a value for a coordinate <span className="inf">VERIFIED-GAP</span>. What this tool does instead: (1) overlays the <b>actual plan sheet</b> on the map where a georeferenced raster exists, (2) queries ISRO Bhuvan <b>NUIS urban land-use</b> where published — that is <b>existing</b> land use, not the proposed statutory zone, and (3) links the authority plan. Always confirm the zone of your exact survey number on the authority's notified plan before buying.
-      </div>
     </Section>
   );
 }

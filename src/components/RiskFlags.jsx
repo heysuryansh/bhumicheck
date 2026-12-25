@@ -1,40 +1,23 @@
-import Section, { Skel } from './Section.jsx';
+import Section, { Loading, Failed, Ext, Row } from './Section.jsx';
+import { warningsFor, placeText } from '../lib/report.js';
 
-export default function RiskFlags({ data }) {
-  if (data.loading) return <Section num="03" title="Risk Flags" tag="indicative"><Skel /></Section>;
-  const W = data.W || {}, P = data.P || {};
-  const elev = typeof W.elevation === 'number' ? W.elevation : null;
-  const rain7 = W.daily ? W.daily.precipitation_sum.reduce((a, b) => a + b, 0) : 0;
-  const a = P.address || {};
-  const coastal = /goa|kerala|mumbai|chennai|visakhapatnam|kochi|mangal|udupi|puri|kanyakumari|alappuzha/i
-    .test((P.display_name || '') + JSON.stringify(a));
-
-  const stamps = [];
-  if (elev != null) {
-    if (elev < 10) stamps.push(['bad', '▲', 'Low-lying terrain', `${Math.round(elev)} m MSL — elevated waterlogging/flood exposure near water bodies`]);
-    else if (elev < 50) stamps.push(['mod', '◆', 'Moderate elevation', `${Math.round(elev)} m MSL — check local drainage & lake/drain buffers`]);
-    else stamps.push(['good', '●', 'Elevated terrain', `${Math.round(elev)} m MSL — lower passive flood exposure`]);
-  }
-  if (rain7 > 120) stamps.push(['mod', '☂', 'High near-term rainfall', `${Math.round(rain7)} mm forecast in 7 days — assess monsoon drainage`]);
-  if (coastal) stamps.push(['mod', '〜', 'Possible coastal zone', 'Verify CRZ (Coastal Regulation Zone) restrictions before purchase']);
+export default function RiskFlags({ data, onRetry }) {
+  const loading = data.T === undefined || data.W === undefined;
+  const warnings = warningsFor(data);
+  const { district } = placeText(data);
 
   return (
-    <Section num="03" title="Risk Flags" tag="indicative">
-      {stamps.length ? (
-        <div className="stamps">
-          {stamps.map(s => (
-            <div className={`stamp ${s[0]}`} key={s[2]}>
-              <span className="si">{s[1]}</span>
-              <div><div>{s[2]}</div><div className="sd">{s[3]}</div></div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Skel>No risk signals computable — live terrain/weather data unavailable for this point.</Skel>
-      )}
-      <div className="note">
-        <b>How to read this:</b> elevation &amp; rainfall flags are <span className="inf">INFERENCE</span> from live terrain/weather data — useful early signals, <b>not</b> a statutory flood/CRZ determination. Buffer-zone &amp; seismic verification needs ISRO Bhuvan flood-hazard layers (bhuvan.nrsc.gov.in), the city's storm-water-drain (rajakaluve) map, and the BMTPC seismic zone for your district.
-      </div>
+    <Section id="risks" title="Risks to check">
+      {warnings.map(w => <Row key={w.title} title={w.title} warn>{w.text}</Row>)}
+      {loading ? <Loading>Checking land height and distance to the sea…</Loading>
+        : data.T === null ? <Failed onRetry={() => onRetry('T')}>Land height and distance to the sea did not load.</Failed>
+          : !warnings.length && <p>Nothing stood out in the land height, coast and rain data. That does not mean the place is safe. Check these two yourself:</p>}
+      <Row title="Flooding" action={<Ext className="btn ghost" href="https://bhuvan-app1.nrsc.gov.in/disaster/disaster.php?id=flood_hz">Open ISRO flood map</Ext>}>
+        This report cannot tell whether the plot floods. Ask three neighbours how high the water came in the last few monsoons.
+      </Row>
+      <Row title="Earthquakes" action={<Ext className="btn ghost" href="https://bmtpc.org/">Open BMTPC</Ext>}>
+        Look up the earthquake zone{district ? ` for ${district}` : ''} in the government's hazard atlas, then ask the builder which zone the building is designed for.
+      </Row>
     </Section>
   );
 }

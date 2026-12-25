@@ -10,7 +10,7 @@ export const SPECIMENS = {
     level: 'State',
     authority: 'Executed on stamp paper · Registered with the Sub-Registrar (State Stamps & Registration Dept.)',
     form: 'Deed of Absolute Sale',
-    intro: 'The core title document — the registered conveyance transferring ownership to the buyer.',
+    intro: 'The registered paper that passes ownership from the seller to you.',
     layout: 'form',
     fields: [
       { label: 'Stamp duty paid', ph: '₹ ▓▓,▓▓,▓▓▓' },
@@ -22,7 +22,7 @@ export const SPECIMENS = {
       { label: 'Sale consideration', ph: '₹ ▓,▓▓,▓▓,▓▓▓' },
     ],
     checks: [
-      'Registered — carries a registration number, SRO seal and date (not merely notarised).',
+      'It has a registration number, the Sub-Registrar’s seal and a date. A notary stamp is not enough.',
       'Full stamp duty & registration fee paid at your state’s rate.',
       'Property schedule & boundaries match the survey / khata record.',
       'Vendor’s name traces cleanly from the mother deed and EC.',
@@ -34,16 +34,16 @@ export const SPECIMENS = {
     level: 'State',
     authority: 'Office of the Sub-Registrar · Dept. of Stamps & Registration (State Govt.)',
     form: 'Form No. 15',
-    intro: 'A chronological ledger of every registered transaction on the property — used to prove a clear, unmortgaged title.',
+    intro: 'A list of every registered deal on the property. It shows whether a loan or claim is still open.',
     layout: 'table',
     columns: ['Date', 'Nature of deed', 'Executant → Claimant', 'Doc. No / Vol / Pg', 'Consideration'],
     rows: [
       ['DD-MM-20▓▓', 'Sale Deed', '▓▓▓▓ → ▓▓▓▓', '▓▓▓/▓▓/▓▓', '₹ ▓▓,▓▓,▓▓▓'],
       ['DD-MM-20▓▓', 'Mortgage', '▓▓▓▓ → Bank', '▓▓▓/▓▓/▓▓', '₹ ▓▓,▓▓,▓▓▓'],
-      ['DD-MM-20▓▓', 'Release', 'Bank → ▓▓▓▓', '▓▓▓/▓▓/▓▓', '—'],
+      ['DD-MM-20▓▓', 'Release', 'Bank → ▓▓▓▓', '▓▓▓/▓▓/▓▓', 'Nil'],
     ],
     checks: [
-      'Covers a continuous 30-year (or ≥13-yr) window with no gaps.',
+      'Covers a continuous 30-year (or at least 13-year) period with no gaps.',
       'No entry shows an undisclosed mortgage, lien or court attachment still open.',
       'The property schedule (survey no., extent) matches your sale deed.',
       'Issued and signed by the jurisdictional Sub-Registrar with office seal.',
@@ -53,7 +53,7 @@ export const SPECIMENS = {
   khata: {
     title: 'Khata Certificate & Extract',
     level: 'State',
-    authority: 'Bruhat Bengaluru Mahanagara Palike (BBMP), Karnataka — example municipal record (State)',
+    authority: 'Bruhat Bengaluru Mahanagara Palike (BBMP), Karnataka. Other states use a different record.',
     form: 'Khata Certificate / Extract',
     intro: 'The municipal record identifying who holds the property for tax purposes. In Karnataka this is the key mutation document.',
     layout: 'form',
@@ -67,7 +67,7 @@ export const SPECIMENS = {
       { label: 'Property tax status', ph: 'Paid up to 20▓▓–▓▓' },
     ],
     checks: [
-      'It is Khata “A” — not “B”. A B-khata does not confer clear title in Karnataka.',
+      'It is Khata A, not B. A B-khata does not give clear title in Karnataka.',
       'Owner name matches the seller on the sale deed exactly.',
       'PID / property number matches the property-tax receipts.',
       'Current-year property tax is shown as paid, with no arrears.',
@@ -90,19 +90,19 @@ export const SPECIMENS = {
       { label: 'Fit for occupation', ph: 'Certified' },
     ],
     checks: [
-      'An OC actually exists — its absence is a major red flag.',
+      'The certificate exists. A missing one is a serious problem.',
       'Issued against the same sanctioned-plan number as your project.',
       'Covers your specific block / tower / unit.',
-      'Sanctioned floors match reality — no unauthorised extra floors.',
+      'The number of approved floors matches the building, with no extra floors.',
     ],
   },
 
   rera: {
     title: 'RERA Project Registration Certificate',
     level: 'State',
-    authority: 'Real Estate Regulatory Authority (State) — under RERA Act, 2016 (central law, state authority)',
+    authority: 'Real Estate Regulatory Authority of the state, under the RERA Act, 2016',
     form: 'Form “C”',
-    intro: 'Proof that the project is registered with the state RERA — the number is verifiable live on the state portal.',
+    intro: 'Proof that the project is registered. You can check the number on the state portal.',
     layout: 'form',
     fields: [
       { label: 'RERA Registration No.', ph: 'PRM/KA/RERA/▓▓▓▓/▓▓▓' },
@@ -113,7 +113,7 @@ export const SPECIMENS = {
       { label: 'Registered land area', ph: '▓▓▓▓ sq.m' },
     ],
     checks: [
-      'The registration number is verifiable live on the state RERA portal.',
+      'The number shows up on the state RERA portal.',
       'Project name & promoter match the builder’s marketing material.',
       'Registration is still valid (today falls inside the from–to dates).',
       'Approved plan & land extent match what is being sold to you.',
@@ -125,7 +125,7 @@ export const SPECIMENS = {
     level: 'Central',
     authority: 'Income Tax Department · Government of India (Central)',
     form: 'Permanent Account Number',
-    intro: 'Mandatory for property registration and any tax filing in India — for resident and NRI buyers alike.',
+    intro: 'Mandatory for property registration and any tax filing in India, for both resident and NRI buyers.',
     layout: 'card',
     fields: [
       { label: 'Permanent Account No.', ph: 'ABCDE▓▓▓▓F' },
@@ -146,7 +146,7 @@ export const SPECIMENS = {
     level: 'Central',
     authority: 'Ministry of Home Affairs · Government of India (Central)',
     form: 'Overseas Citizen of India',
-    intro: 'Establishes NRI/OCI status for KYC and registration — and defines what property an NRI may buy.',
+    intro: 'Proves your OCI status to the bank and the registrar.',
     layout: 'card',
     fields: [
       { label: 'OCI Registration No.', ph: 'A▓▓▓▓▓▓▓' },
@@ -157,7 +157,7 @@ export const SPECIMENS = {
     ],
     checks: [
       'Confirms NRI/OCI status for KYC, banking and registration.',
-      'OCI/NRI may buy residential & commercial — NOT agricultural land, plantation or farmhouse.',
+      'You may buy homes and commercial property, but not farm land, a plantation or a farmhouse.',
       'Details match the passport used in the transaction.',
       'Re-issue rules apply on new passports (up to age 20, and after 50).',
     ],

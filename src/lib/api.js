@@ -1,21 +1,46 @@
-/* Live, free, key-less endpoints — all verified working 02-Jul-2026.
-   Nominatim usage policy: ≤1 req/s, no heavy bulk use. */
-import { NUIS_BY_STATE } from '../data/masterplans.js';
+/* Live, free, key-less endpoints. Nominatim usage policy: at most 1 request a second, no bulk use. */
 import { dist } from './geo.js';
 
-export async function fetchPlace(lat, lon) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`);
-  return await r.json();
+async function getJSON(url, ms = 12000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
 }
 
-export async function fetchWeather(lat, lon) {
-  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
-  return await r.json();
-}
+export const fetchPlace = (lat, lon) =>
+  getJSON(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`);
 
-export async function fetchAir(lat, lon) {
-  const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone`);
-  return await r.json();
+export const fetchWeather = (lat, lon) =>
+  getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
+
+export const fetchAir = (lat, lon) =>
+  getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone`);
+
+/* Land height at the point and on three rings around it (0.5, 1 and 2 km, 12 points each).
+   In this height model the sea and tidal water read 0 or less, so the rings also show how near the coast is. */
+const RINGS = [0.5, 1, 2], PER_RING = 12;
+
+export async function fetchTerrain(lat, lon) {
+  const pts = [[lat, lon]];
+  for (const km of RINGS) {
+    for (let i = 0; i < PER_RING; i++) {
+      const t = 2 * Math.PI * i / PER_RING;
+      pts.push([lat + km / 111.2 * Math.cos(t), lon + km / (111.2 * Math.cos(lat * Math.PI / 180)) * Math.sin(t)]);
+    }
+  }
+  const j = await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${pts.map(p => p[0].toFixed(5))}&longitude=${pts.map(p => p[1].toFixed(5))}`);
+  const [here, ...around] = j.elevation;
+  const near = around.slice(0, 2 * PER_RING).sort((a, b) => a - b); // everything within 1 km
+  let water = here <= 0 ? 1 : 0, seaKm = null;
+  RINGS.forEach((km, r) => {
+    water += around.slice(r * PER_RING, (r + 1) * PER_RING).filter(h => h <= 0).length;
+    if (seaKm == null && water >= 2) seaKm = km; // two points, so one odd reading cannot raise it
+  });
+  return {
+    here, seaKm,
+    below: (near[PER_RING - 1] + near[PER_RING]) / 2 - here,
+    shareHigher: near.filter(h => h > here).length / near.length
+  };
 }
 
 /* Nearby amenities. Overpass answers in one call, but its public servers are often at
@@ -32,7 +57,7 @@ async function amenitiesOverpass(lat, lon) {
       const j = await r.json();
       // A "remark" means the server gave up part-way, so the list is not complete
       if (j && Array.isArray(j.elements) && !j.remark) return j.elements;
-    } catch (e) { /* try the next server */ }
+    } catch { /* try the next server */ }
   }
   return null;
 }
@@ -61,38 +86,29 @@ export async function fetchAmenities(lat, lon) {
   return (await amenitiesOverpass(lat, lon)) || amenitiesNominatim(lat, lon);
 }
 
-/* ISRO Bhuvan NUIS 1:10k urban land-use — GetFeatureInfo by coordinate.
-   Existing land use, NOT the proposed statutory zone. Verified live 02-Jul-2026. */
-export async function fetchNUIS(lat, lon, state) {
-  const hit = NUIS_BY_STATE.find(x => x[0].test(state || ''));
-  if (!hit) return null;
-  const d = 0.02, bbox = [lon - d, lat - d, lon + d, lat + d].join(',');
-  for (const layer of hit[1]) {
-    try {
-      const u = 'https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=' + layer +
-        '&QUERY_LAYERS=' + layer + '&SRS=EPSG:4326&BBOX=' + bbox +
-        '&WIDTH=101&HEIGHT=101&X=50&Y=50&INFO_FORMAT=application/json&FEATURE_COUNT=1';
-      const r = await fetch(u, { signal: AbortSignal.timeout(9000) });
-      if (!r.ok) continue;
-      const j = await r.json();
-      const p = j.features && j.features[0] && j.features[0].properties;
-      if (p) {
-        const cls = p.LU_Class || p.lu_class || p.LANDUSE || p.landuse || p.CLASS ||
-          Object.values(p).find(v => typeof v === 'string');
-        if (cls) return { cls: String(cls), layer };
-      }
-    } catch (e) { /* try next layer */ }
-  }
-  return null;
-}
+const KIND = { highway: 'Road', railway: 'Station', boundary: 'Area', place: 'Area', landuse: 'Area' };
 
-/* Geocoding: Nominatim first (better Indian locality resolution), Open-Meteo fallback. */
-export async function searchPlace(q) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${encodeURIComponent(q)}`);
-  const j = await r.json();
-  if (Array.isArray(j) && j.length) return { lat: parseFloat(j[0].lat), lon: parseFloat(j[0].lon) };
-  const r2 = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&country=IN`);
-  const j2 = await r2.json();
-  if (j2.results && j2.results.length) return { lat: j2.results[0].latitude, lon: j2.results[0].longitude };
-  return null;
+/* Place search. Returns up to 5 matches as {lat, lon, name, area, kind}; [] when nothing matches.
+   "23.21, 77.43" is read as coordinates. Nominatim first, Open-Meteo as the fallback. */
+export async function searchPlaces(q) {
+  const c = q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*N?\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*E?\s*$/i);
+  if (c && Math.abs(c[1]) <= 90 && Math.abs(c[2]) <= 180) return [{ lat: +c[1], lon: +c[2], name: '', area: '', kind: '' }];
+
+  const j = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`);
+  const seen = new Set(), out = [];
+  for (const h of j) {
+    const parts = h.display_name.split(',').map(s => s.trim());
+    const name = h.name || parts[0];
+    const area = parts.filter((s, i) => i > 0 && s !== name && s !== 'India' && !/^\d{6}$/.test(s)).join(', ');
+    const key = `${name}|${area}`.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ lat: parseFloat(h.lat), lon: parseFloat(h.lon), name, area, kind: KIND[h.category] || '' });
+  }
+  if (out.length) return out;
+
+  const j2 = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&country=IN`);
+  return (j2.results || []).map(h => ({
+    lat: h.latitude, lon: h.longitude, name: h.name, area: [h.admin2, h.admin1].filter(Boolean).join(', '), kind: ''
+  }));
 }
