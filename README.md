@@ -16,14 +16,16 @@ You can send a place to family on WhatsApp, compare up to three places side by s
 - **Warn, never reassure.** The report flags what the data supports: low ground, a dip in the land, the sea nearby, heavy rain. It never says a place is safe.
 - **Say what is missing.** Zoning and RERA have no public data source for a single plot, so the report sends you to the right office or portal.
 - **One slow source never blocks the report.** Each part loads on its own, and a failed one can be tried again.
-- **Ticks belong to a place.** Each place you check keeps its own checklist, in your browser.
+- **Ticks belong to a place.** Each place you check keeps its own checklist, in your browser on this device only.
+- **An area is not a plot.** Searching an area, a road or a PIN code gives a rough pin, and the report says so until you tap the exact spot. A match that is not clearly the place you typed is never opened without asking.
+- **Air uses India's scale.** The index follows the [pollution board's table](https://airquality.cpcb.gov.in/ccr_docs/About_AQI.pdf), from the last 24 hours of model data.
 - **The picture is drawn from the data.** The lake reaches the plot only when there is a low-ground, dip or heavy-rain warning. With no warning it says so in words and never says "safe".
-- **A shared link holds only the spot.** It looks like `#at=23.21190,77.43400`. The part after `#` is not sent to a server, and ticks and costs are not in it.
+- **A shared link holds only the spot.** It looks like `#at=23.21190,77.43400`, with `&rough=1` for an area. The part after `#` is not sent to a server, and ticks and costs are not in it.
 
 ## Stack
 React 19 · Vite · Leaflet · Three.js (start page picture) · jsPDF + autotable. No backend, no API keys, no tracking — every request goes browser → public endpoint.
 
-**What leaves your browser:** the coordinates you mark or search go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
+**What leaves your browser:** the coordinates you mark or search, or your location if you press "Use my location", go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
 
 ## Data sources (all free, key-less, verified Jul 2026)
 | Layer | Source |

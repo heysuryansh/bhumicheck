@@ -4,7 +4,8 @@ import { resolveRERA, RERA_LIST } from '../data/rera.js';
 import { listsFor, keyOf } from '../data/checklists.js';
 import { placeText, heightOf, weatherOf, warningsFor, amenityRows } from './report.js';
 import { inWords, rupees } from './cost.js';
-import { aqiClass, fmtKm } from './geo.js';
+import { fmtKm } from './geo.js';
+import { aqiClass } from './aqi.js';
 
 const INK = [31, 21, 38], BRAND = [27, 5, 41], SOFT = [87, 78, 94], LINE = [221, 216, 224], TINT = [244, 242, 246], AMBER = [122, 82, 0], MINT = [122, 241, 183];
 
@@ -46,6 +47,7 @@ export function buildPDF(data, { buyer, purpose, ids }, ticks, cost) {
   text(plain(place.title) || place.area || 'Selected point', { size: 20, color: BRAND, bold: true });
   text(place.area, { size: 11 });
   text(place.coords + (height != null ? `, ${height} m above sea level` : ''), { color: SOFT });
+  if (data.rough) text('This pin is only roughly at this place, so distances and land height are not exact.', { color: AMBER });
 
   if (has('risks')) {
     heading('Risks to check');
@@ -71,9 +73,9 @@ export function buildPDF(data, { buyer, purpose, ids }, ticks, cost) {
 
   if (has('air')) {
     heading('Air and weather');
-    const air = data.A?.current;
+    const air = data.A;
     facts([
-      ['Air quality (US index)', air?.us_aqi != null ? `${Math.round(air.us_aqi)}, ${aqiClass(air.us_aqi)[1].toLowerCase()}. PM2.5 ${Math.round(air.pm2_5)}, PM10 ${Math.round(air.pm10)} ug/m3` : 'Did not load'],
+      ["Air quality (India's index)", air ? `${air.aqi}, ${aqiClass(air.aqi)[1].toLowerCase()}, over the last 24 hours. PM2.5 ${Math.round(air.pm2_5)}, PM10 ${Math.round(air.pm10)} ug/m3` : 'Did not load'],
       ['Weather now', weather.now != null ? `${weather.now} C` : 'Did not load'],
       ['Next 7 days', weather.min != null ? `${weather.min} to ${weather.max} C, ${weather.rain} mm of rain` : 'Did not load']
     ]);
@@ -138,5 +140,15 @@ export function buildPDF(data, { buyer, purpose, ids }, ticks, cost) {
   return doc;
 }
 
-export const generatePDF = (data, show, ticks, cost) =>
-  buildPDF(data, show, ticks, cost).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
+/* "BhumiCheck - Arera Colony, Bhopal". A name in another script falls back to the city, then to the coordinates. */
+export function pdfName(data) {
+  const { title, city, coords } = placeText(data);
+  const safe = s => plain(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const names = [title, city].map(safe).filter((s, i, l) => /[a-z0-9]/i.test(s) && l.indexOf(s) === i);
+  return `BhumiCheck - ${names.join(', ') || coords}`;
+}
+
+export function generatePDF(data, show, ticks, cost) {
+  const name = pdfName(data);
+  buildPDF(data, show, ticks, cost).setProperties({ title: name, creator: 'BhumiCheck' }).save(`${name}.pdf`);
+}

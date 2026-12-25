@@ -1,11 +1,12 @@
 import Section, { Loading, Failed, Ext } from './Section.jsx';
-import { aqiClass } from '../lib/geo.js';
+import { aqiClass, pollutantName } from '../lib/aqi.js';
 import { weatherOf } from '../lib/report.js';
 import { t, tx } from '../lib/i18n.js';
 
+const num = v => v == null ? '?' : Math.round(v);
+
 export default function Environment({ data, onRetry }) {
-  const air = data.A?.current;
-  const aqi = air?.us_aqi != null ? Math.round(air.us_aqi) : null;
+  const air = data.A, aqi = air?.aqi;
   const [cls, label] = aqiClass(aqi);
   const w = weatherOf(data);
 
@@ -17,7 +18,7 @@ export default function Environment({ data, onRetry }) {
             <div className="air-num">{aqi}</div>
             <div>
               <span className={`pill ${cls}`}>{label}</span>
-              <p>{t('US air quality index right now. PM2.5 is {a} and PM10 is {b} µg/m³.', { a: Math.round(air.pm2_5), b: Math.round(air.pm10) })}</p>
+              <p>{t("India's air quality index for the last 24 hours. The main cause is {worst}. PM2.5 is {a} and PM10 is {b} µg/m³.", { worst: pollutantName(air.worst), a: num(air.pm2_5), b: num(air.pm10) })}</p>
             </div>
           </div>
         )}
@@ -28,7 +29,7 @@ export default function Environment({ data, onRetry }) {
             {' '}{t('Over the next 7 days expect {min} to {max}°C and {rain} mm of rain.', w)}
           </p>
         )}
-      <p className="hint">{tx('Air is a model estimate for the wider area, for this hour only. It changes a lot by season, so compare with the nearest station on {link}.', { link: <Ext href="https://airquality.cpcb.gov.in/AQI_India/">{t("the pollution board's site")}</Ext> })}</p>
+      <p className="hint">{tx('Air is a model estimate for the wider area, not a reading from a station. It changes a lot by season, so compare with the nearest station on {link}.', { link: <Ext href="https://airquality.cpcb.gov.in/AQI_India/">{t("the pollution board's site")}</Ext> })}</p>
     </Section>
   );
 }

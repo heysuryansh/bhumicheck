@@ -14,7 +14,7 @@ export default function Cost({ data, form, setForm }) {
   return (
     <Section id="cost" title={t('Price and full cost')}>
       {data.P === undefined ? <Loading>{t("Finding the state's price records…")}</Loading> : prices ? (
-        <Row title={t('Check the official rate')} action={<Ext className="btn ghost" href={prices.u}>{t('Open website')}</Ext>}>
+        <Row title={t('Check the official rate')} action={<Ext className="btn ghost" href={prices.u}>{t('Open official rates')}</Ext>}>
           {t(prices.d)}{prices.slow && ` ${t(prices.slow)}`}
         </Row>
       ) : (

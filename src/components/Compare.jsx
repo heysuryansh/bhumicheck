@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { t, locale } from '../lib/i18n.js';
 import { placeText, warningsFor, warningLine, amenityRows } from '../lib/report.js';
 import { costFor, inWords } from '../lib/cost.js';
-import { aqiClass, fmtKm } from '../lib/geo.js';
+import { fmtKm } from '../lib/geo.js';
+import { aqiClass } from '../lib/aqi.js';
 import { keyOf, listsFor } from '../data/checklists.js';
 
 const none = () => t('Did not load');
@@ -20,11 +21,11 @@ function importantLeft(ticks, lists) {
 function factsOf(p, lists, priced) {
   const f = p.facts, warnings = warningsFor(f), near = Object.fromEntries(amenityRows(f, 1).map(r => [r.id, r.nearest[0]]));
   const dist = id => (!f.AM ? none() : near[id] ? fmtKm(near[id].d) : t('None on the map nearby'));
-  const aqi = f.A?.current?.us_aqi, cost = costFor(p.cost || {}, placeText(f));
+  const aqi = f.A?.aqi, cost = costFor(p.cost || {}, placeText(f));
   return [
     warnings.length ? warningLine(warnings) : f.T ? t('None in the data we have') : none(),
     dist('hospital'), dist('school'), dist('station'),
-    aqi == null ? none() : `${aqiClass(aqi)[1]} (${Math.round(aqi)})`,
+    aqi == null ? none() : `${aqiClass(aqi)[1]} (${aqi})`,
     !priced ? null : cost.total ? (cost.missing ? t('{n} so far', { n: inWords(cost.total) }) : inWords(cost.total)) : t('No price yet'),
     lists.length ? importantLeft(p.ticks, lists) : null,
     new Date(f.gen).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -56,6 +57,7 @@ export default function Compare({ places, buyer, purpose, ids, onOpen, onRemove,
               {places.map(p => (
                 <th role="columnheader" scope="col" key={`${p.lat},${p.lon}`}>
                   <span>{p.name}</span>
+                  {p.rough && <p className="hint">{t('Rough spot, not a plot')}</p>}
                   <button className="link" onClick={() => { close(); onOpen(p); }} aria-label={t('Open {name}', { name: p.name })}>{t('Open')}</button>
                   <button className="link" onClick={() => onRemove(p)} aria-label={t('Remove {name}', { name: p.name })}>{t('Remove')}</button>
                 </th>

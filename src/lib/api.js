@@ -1,6 +1,7 @@
 /* Live, free, key-less endpoints. Nominatim usage policy: at most 1 request a second, no bulk use.
    Nominatim is always asked for English names, because the state name picks the RERA portal and the stamp duty. */
 import { dist } from './geo.js';
+import { indiaAqi, POLLUTANTS } from './aqi.js';
 
 async function getJSON(url, ms = 12000) {
   const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
@@ -14,8 +15,9 @@ export const fetchPlace = (lat, lon) =>
 export const fetchWeather = (lat, lon) =>
   getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
 
-export const fetchAir = (lat, lon) =>
-  getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone`);
+/* The last 24 hours, because India's index is worked out from averages */
+export const fetchAir = async (lat, lon) =>
+  indiaAqi((await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${POLLUTANTS}&past_hours=24&forecast_hours=0`)).hourly);
 
 /* Land height at the point and on three rings around it (0.5, 1 and 2 km, 12 points each).
    In this height model the sea and tidal water read 0 or less, so the rings also show how near the coast is. */
@@ -89,7 +91,8 @@ export async function fetchAmenities(lat, lon) {
 
 const KIND = { highway: 'Road', railway: 'Station', boundary: 'Area', place: 'Area', landuse: 'Area' };
 
-/* Place search. Returns up to 5 matches as {lat, lon, name, area, kind}; [] when nothing matches.
+/* Place search. Returns up to 5 matches as {lat, lon, name, area, kind, rough}; [] when nothing matches.
+   rough = an area or a road, so the point is only somewhere in it and not at a plot.
    "23.21, 77.43" is read as coordinates. Nominatim first, Open-Meteo as the fallback. */
 export async function searchPlaces(q) {
   const c = q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*N?\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*E?\s*$/i);
@@ -104,12 +107,22 @@ export async function searchPlaces(q) {
     const key = `${name}|${area}`.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ lat: parseFloat(h.lat), lon: parseFloat(h.lon), name, area, kind: KIND[h.category] || '' });
+    out.push({ lat: parseFloat(h.lat), lon: parseFloat(h.lon), name, area, kind: KIND[h.category] || '', rough: ['Area', 'Road'].includes(KIND[h.category]) });
   }
   if (out.length) return out;
 
   const j2 = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&country=IN`);
   return (j2.results || []).map(h => ({
-    lat: h.latitude, lon: h.longitude, name: h.name, area: [h.admin2, h.admin1].filter(Boolean).join(', '), kind: ''
+    lat: h.latitude, lon: h.longitude, name: h.name, area: [h.admin2, h.admin1].filter(Boolean).join(', '), kind: '', rough: true
   }));
+}
+
+const words = s => s.toLowerCase().normalize('NFKD').match(/[\p{L}\p{N}]+/gu) || [];
+
+/* Is this match surely the place that was typed? Its whole name was typed, and nothing was typed that it does not have.
+   "Koramangla Bangalor" finds a "Nexus Mall Koramangla", which must not open by itself. */
+export function sureMatch(q, hit) {
+  if (!hit.name) return true; // typed as coordinates
+  const typed = words(q), name = words(hit.name), all = [...name, ...words(hit.area)];
+  return name.every(w => typed.includes(w)) && typed.every(w => all.includes(w));
 }

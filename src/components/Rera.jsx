@@ -2,7 +2,7 @@ import Section, { Loading, Ext, Row } from './Section.jsx';
 import { resolveRERA, RERA_LIST } from '../data/rera.js';
 import { RERA_CHECKS } from '../data/checklists.js';
 import { placeText } from '../lib/report.js';
-import CheckGroups from './CheckGroups.jsx';
+import CheckGroups, { progress } from './CheckGroups.jsx';
 import { t, tx } from '../lib/i18n.js';
 
 export default function Rera({ data, ticks, onTick }) {
@@ -30,10 +30,10 @@ export default function Rera({ data, ticks, onTick }) {
     );
   }
   return (
-    <Section id="rera" title={t('RERA registration')}>
+    <Section id="rera" title={t('RERA registration')} done={progress('rera', RERA_CHECKS, ticks)}>
       <p>{t('RERA is the state regulator for new housing projects. A project above 500 sq m or 8 flats must be registered before it is sold.')}</p>
       {row}
-      <CheckGroups list="rera" groups={RERA_CHECKS} ticks={ticks} onTick={onTick} openFirst />
+      <CheckGroups list="rera" groups={RERA_CHECKS} ticks={ticks} onTick={onTick} />
       <p className="hint">{tx('If the portal does not open, try {link}.', { link: <Ext href={RERA_LIST}>{t("the ministry's list")}</Ext> })}</p>
     </Section>
   );
