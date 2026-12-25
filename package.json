@@ -1,7 +1,7 @@
 {
   "name": "bhumicheck",
   "version": "1.0.0",
-  "description": "Free, open location-insights dossier for buying, renting or verifying property in India — official/open data only.",
+  "description": "Free tool to check a home or plot in India before you buy, rent or verify it. Uses official and open data only.",
   "type": "module",
   "license": "MIT",
   "scripts": {
