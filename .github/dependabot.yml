@@ -9,5 +9,8 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # react and react-dom must always be the same version
+      react:
+        patterns: [react, react-dom]
       minor-and-patch:
         update-types: [minor, patch]
