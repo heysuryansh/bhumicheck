@@ -1,5 +1,7 @@
 /* storage key for one tick; shared by the page and the PDF */
 export const clKey = (list, gi, ii) => `${list}-${gi}-${ii}`;
+/* A list with some items left out keeps the numbers of the full list, so a tick stays with its item */
+export const keyOf = (list, grp, gi, it, ii) => clKey(list, grp.gi ?? gi, it.ii ?? ii);
 
 export const CHECKLIST = {
   resident:[
@@ -64,10 +66,10 @@ export const RERA_CHECKS = [
   ]}
 ];
 
-/* What to check in person. Section numbers refer to the RERA Act, 2016. */
+/* What to check in person. Section numbers refer to the RERA Act, 2016. b = for buyers only. */
 export const SITE_VISIT = [
   {g:"Before you go",items:[
-    {t:"Carry the floor plan, RERA number and a tape measure",d:"You will compare the flat with the paper, not with the brochure.",c:false},
+    {b:1,t:"Carry the floor plan, RERA number and a tape measure",d:"You will compare the flat with the paper, not with the brochure.",c:false},
     {t:"Plan two visits at different times",d:"One at weekday rush hour, one in the evening or at the weekend. Traffic, noise and water supply change through the day.",c:false},
     {t:"Go once during or just after rain, if you can",d:"Seepage, blocked drains and waterlogged roads show up then.",c:false}
   ]},
@@ -78,8 +80,8 @@ export const SITE_VISIT = [
     {t:"The walk home after dark",d:"Check street lights, how busy the road is, and phone signal to the nearest bus stop, metro or shop.",c:false}
   ]},
   {g:"The building and the flat",items:[
-    {t:"Carpet area matches the papers",d:"Measure the rooms. Compare with the carpet area in the agreement, not the super built-up area.",c:true},
-    {t:"Construction stage matches the RERA portal",d:"If it is still being built, compare what you see with the progress the builder has declared.",c:true},
+    {b:1,t:"Carpet area matches the papers",d:"Measure the rooms. Compare with the carpet area in the agreement, not the super built-up area.",c:true},
+    {b:1,t:"Construction stage matches the RERA portal",d:"If it is still being built, compare what you see with the progress the builder has declared.",c:true},
     {t:"Damp, cracks and hollow tiles",d:"Look at ceilings, outer walls and bathrooms. Fresh paint in one patch can hide seepage.",c:false},
     {t:"Taps, drains, switches, doors and windows",d:"Try all of them. Check water pressure with two taps open.",c:false},
     {t:"Light, air and the empty plot next door",d:"Open the windows. Ask what can be built beside you, because it may block the view and the light.",c:false},
@@ -87,11 +89,11 @@ export const SITE_VISIT = [
     {t:"Your parking space",d:"Ask to be shown the exact slot, and check that a car fits.",c:false}
   ]},
   {g:"Ask people who live there",items:[
-    {t:"Was possession on time, and as promised?",d:"Speak to at least three residents without the sales staff. For a new project, visit one the builder has finished.",c:true},
+    {b:1,t:"Was possession on time, and as promised?",d:"Speak to at least three residents without the sales staff. For a new project, visit one the builder has finished.",c:true},
     {t:"Water, power and maintenance charges",d:"Ask how many hours water comes, how often tankers are called, and what they pay each month.",c:true},
-    {t:"Repairs and disputes",d:"Ask if the builder fixes defects, if the residents' association runs the building, and if there is any case against the builder.",c:false}
+    {b:1,t:"Repairs and disputes",d:"Ask if the builder fixes defects, if the residents' association runs the building, and if there is any case against the builder.",c:false}
   ]},
-  {g:"Ask the builder or seller",items:[
+  {g:"Ask the builder or seller",b:1,items:[
     {t:"The full price in writing",d:"Every charge: parking, floor rise, club, deposits, maintenance, GST, stamp duty and registration.",c:true},
     {t:"Copies of the approvals and title papers",d:"RERA certificate, sanctioned plan, title documents and the commencement or occupancy certificate. Use the Documents checklist.",c:true},
     {t:"The draft agreement, before you pay more than 10%",d:"A builder cannot take more than 10% of the cost before a written agreement for sale (RERA Section 13). Go through the draft with the Builder's agreement checklist, then show it to your lawyer.",c:true},
@@ -160,3 +162,47 @@ export const AFTER_BOOKING = [
     {t:"Get the building's papers",d:"The association should receive the plans and documents for the building and common areas (Section 17(2)).",c:false}
   ]}
 ];
+
+/* The site visit without the buyers' items */
+const VISIT_RENT = SITE_VISIT.map((g, gi) => ({ ...g, gi, items: g.items.map((it, ii) => ({ ...it, ii })).filter(it => !it.b) })).filter(g => !g.b);
+export const visitFor = purpose => (purpose === 'renting' ? VISIT_RENT : SITE_VISIT);
+
+/* Before renting a home for a long stay. Checked on 25 December 2026: registration against Section 17(1)(d) of the
+   Registration Act, 1908, and tax on rent against incometaxindia.gov.in. Deposits, notice, police forms and stamp duty
+   differ by state, so those items say what to ask and give no figure. */
+export const RENT_CHECKS = [
+  {g:"The owner and the home",items:[
+    {t:"The person letting it owns it",d:"Ask for the sale deed or the latest property tax receipt. The name should match the owner's photo ID.",c:true},
+    {t:"Written authority, if it is not the owner",d:"An agent, a relative or a tenant who sublets needs the owner's permission in writing. Speak to the owner yourself before you pay.",c:true},
+    {t:"Any loan on the home",d:"Ask if the bank has agreed to the letting. If the owner stops paying the loan, the bank can act against the home while you live in it.",c:false},
+    {t:"Rules of the society or residents' association",d:"Ask about pets, guests, parking, move-in charges, and whether it needs a form or a no-objection letter from the owner.",c:false},
+    {t:"Old bills are paid",d:"See the last electricity, water and maintenance bills. Agree that dues up to your first day are the owner's.",c:false}
+  ]},
+  {g:"Rent and deposit",items:[
+    {t:"Nothing paid before you see the home and the papers",d:"Do not send a token or a gate-pass fee to someone you have not met. It is a common fraud.",c:true},
+    {t:"Deposit, cuts and refund date in writing",d:"Write the amount, what may be cut from it, and how many days after you leave it comes back. The usual amount and any limit differ by state.",c:true},
+    {t:"How much the rent goes up, and when",d:"Get a figure and a date. \"As per the market\" can mean anything.",c:true},
+    {t:"What the rent covers",d:"Ask who pays maintenance, water, parking, power backup and property tax.",c:false},
+    {t:"Payments you can prove",d:"Pay the owner's bank account, not in cash, and ask for rent receipts. You may need them for a tax claim or a dispute.",c:false},
+    {t:"Tax, if the rent is above ₹50,000 a month",d:"You usually have to deduct 2% of the rent as tax and deposit it for the owner. If the owner lives outside India, other rules apply, so ask a tax adviser.",c:false,u:"https://www.incometaxindia.gov.in/w/tds-on-rent-by-certain-individual-or-huf",l:"Income Tax Department page"}
+  ]},
+  {g:"The agreement",items:[
+    {t:"Lock-in and notice period",d:"See what you pay if you leave early, and how much warning the owner must give you. Ask for the same notice on both sides.",c:true},
+    {t:"Registration",d:"A lease for more than one year has to be registered (Registration Act, Section 17). Some states ask for shorter ones too, such as Maharashtra. Ask the sub-registrar.",c:true},
+    {t:"Who does repairs",d:"Write who pays for big repairs, such as seepage, wiring and the water pump, and who pays for small ones.",c:false},
+    {t:"Visits by the owner, and renewal",d:"The owner should tell you before coming. Write how and when you both decide on renewing.",c:false},
+    {t:"Stamp duty, and a signed copy for you",d:"Agree who pays the duty and the fee. Keep a full signed copy, not only a photo of the last page.",c:false},
+    {t:"Police verification",d:"Many places ask for a tenant's details to be given to the police. Ask the local police station what is needed and who files it.",c:false}
+  ]},
+  {g:"Moving in and out",items:[
+    {t:"Photos and a video on the first day",d:"Record every room, damp patches, fittings and the meter readings. Send them to the owner the same day.",c:true},
+    {t:"A signed list of what is in the home",d:"Fans, lights, geyser, air conditioners, furniture and keys, with their condition.",c:false},
+    {t:"A joint check before you leave",d:"Walk through with the owner, settle the bills and get the refund date in writing before you hand over the keys.",c:false}
+  ]}
+];
+
+/* The checklists for the report sections that are showing: [section, tick list, groups] */
+export const listsFor = (ids, buyer, purpose) => [
+  ['documents', buyer, CHECKLIST[buyer]], ['rera', 'rera', RERA_CHECKS], ['builder', 'builder', BUILDER_CHECKS],
+  ['rent', 'rent', RENT_CHECKS], ['visit', 'visit', visitFor(purpose)], ['agreement', 'agreement', AGREEMENT], ['after', 'after', AFTER_BOOKING]
+].filter(([id]) => ids.includes(id));

@@ -1,4 +1,5 @@
-/* Live, free, key-less endpoints. Nominatim usage policy: at most 1 request a second, no bulk use. */
+/* Live, free, key-less endpoints. Nominatim usage policy: at most 1 request a second, no bulk use.
+   Nominatim is always asked for English names, because the state name picks the RERA portal and the stamp duty. */
 import { dist } from './geo.js';
 
 async function getJSON(url, ms = 12000) {
@@ -8,7 +9,7 @@ async function getJSON(url, ms = 12000) {
 }
 
 export const fetchPlace = (lat, lon) =>
-  getJSON(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`);
+  getJSON(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=en`);
 
 export const fetchWeather = (lat, lon) =>
   getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=7`);
@@ -70,7 +71,7 @@ async function amenitiesNominatim(lat, lon) {
     const dy = km / 111, dx = km / (111 * Math.cos(lat * Math.PI / 180));
     const box = [lon - dx, lat + dy, lon + dx, lat - dy].map(v => v.toFixed(5)).join(',');
     if (i) await new Promise(r => setTimeout(r, 1100));
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=${AMENITY_CAP}&bounded=1&viewbox=${box}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(9000) });
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=en&limit=${AMENITY_CAP}&bounded=1&viewbox=${box}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(9000) });
     if (!r.ok) return null;
     const hits = (await r.json()).filter(e => e.category === key && e.type === val);
     const capped = hits.length >= AMENITY_CAP;
@@ -94,7 +95,7 @@ export async function searchPlaces(q) {
   const c = q.match(/^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*N?\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*E?\s*$/i);
   if (c && Math.abs(c[1]) <= 90 && Math.abs(c[2]) <= 180) return [{ lat: +c[1], lon: +c[2], name: '', area: '', kind: '' }];
 
-  const j = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`);
+  const j = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=en&limit=5&countrycodes=in&q=${encodeURIComponent(q)}`);
   const seen = new Set(), out = [];
   for (const h of j) {
     const parts = h.display_name.split(',').map(s => s.trim());

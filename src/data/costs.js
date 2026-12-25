@@ -54,7 +54,7 @@ export const PRICES = {
   'Haryana': { u: 'https://jamabandi.nic.in/HARIS/Collector1New.aspx', d: RATE },
   'Karnataka': { u: 'https://igr.karnataka.gov.in/72/revised-guidelines-value/en', d: RATE },
   'Madhya Pradesh': { u: 'https://www.mpigr.gov.in/', d: RATE },
-  'Maharashtra': { u: 'https://easr.igrmaharashtra.gov.in/', d: RATE + ' If the site does not open, try again later.' },
+  'Maharashtra': { u: 'https://easr.igrmaharashtra.gov.in/', d: RATE, slow: 'If the site does not open, try again later.' },
   'Tamil Nadu': { u: 'https://tnreginet.gov.in/portal/', d: RATE },
   'Telangana': { u: 'https://registration.telangana.gov.in/UnitRateMV/getDistrictList.htm', d: RATE },
   'Uttar Pradesh': { u: 'https://igrsup.gov.in/igrsup/getUploadedRateList', d: RATE }

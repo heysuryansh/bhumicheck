@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { resolveRERA, RERA_LIST } from '../data/rera.js';
-import { CHECKLIST, RERA_CHECKS, BUILDER_CHECKS, SITE_VISIT, AGREEMENT, AFTER_BOOKING, clKey } from '../data/checklists.js';
+import { listsFor, keyOf } from '../data/checklists.js';
 import { placeText, heightOf, weatherOf, warningsFor, amenityRows } from './report.js';
 import { inWords, rupees } from './cost.js';
 import { aqiClass, fmtKm } from './geo.js';
@@ -13,7 +13,9 @@ const plain = s => String(s).replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
 
 const cell = s => s.split('\n').map(plain).join('\n');
 
-export function buildPDF(data, buyer, ticks, cost) {
+/* {buyer, purpose, ids}: only the sections that show in the report are printed */
+export function buildPDF(data, { buyer, purpose, ids }, ticks, cost) {
+  const has = id => ids.includes(id);
   const doc = new jsPDF('p', 'mm', 'a4');
   const W = doc.internal.pageSize.getWidth(), M = 14, WIDTH = W - 2 * M;
   const place = placeText(data), weather = weatherOf(data), height = heightOf(data);
@@ -45,40 +47,48 @@ export function buildPDF(data, buyer, ticks, cost) {
   text(place.area, { size: 11 });
   text(place.coords + (height != null ? `, ${height} m above sea level` : ''), { color: SOFT });
 
-  heading('Risks to check');
-  const warnings = warningsFor(data);
-  if (warnings.length) {
-    warnings.forEach(w => { text(w.title, { bold: true, color: AMBER, gap: 0.5 }); text(w.text); });
-  } else if (data.T && data.W) text('Nothing stood out in the land height, coast and rain data. That does not mean the place is safe.');
-  if (!data.T) text('Land height and distance to the sea were not checked, because the data did not load.');
-  text('This report cannot tell whether the plot floods. Ask three neighbours how high the water came in the last few monsoons. Look up the earthquake zone at bmtpc.org.');
+  if (has('risks')) {
+    heading('Risks to check');
+    const warnings = warningsFor(data);
+    if (warnings.length) {
+      warnings.forEach(w => { text(w.title, { bold: true, color: AMBER, gap: 0.5 }); text(w.text); });
+    } else if (data.T && data.W) text('Nothing stood out in the land height, coast and rain data. That does not mean the place is safe.');
+    if (!data.T) text('Land height and distance to the sea were not checked, because the data did not load.');
+    text('This report cannot tell whether the plot floods. Ask three neighbours how high the water came in the last few monsoons. Look up the earthquake zone at bmtpc.org.');
+  }
 
-  heading("What's nearby");
-  if (data.AM) {
-    table({
-      head: [['Kind', 'Found', 'Nearest']], headStyles: { fillColor: BRAND, textColor: 255 },
-      columnStyles: { 0: { cellWidth: 46, fontStyle: 'bold' }, 1: { cellWidth: 18 } },
-      body: amenityRows(data).map(r => [r.title, `${r.count}${r.capped ? '+' : ''}`, r.nearest.map(p => `${plain(p.name) || r.one} (${fmtKm(p.d)})`).join('\n') || 'None on the map'])
-    });
-    text('Straight-line distances within 2.5 km, or 6 km for stations, from OpenStreetMap.', { size: 9, color: SOFT });
-  } else text('The nearby places had not loaded when this PDF was made.');
+  if (has('nearby')) {
+    heading("What's nearby");
+    if (data.AM) {
+      table({
+        head: [['Kind', 'Found', 'Nearest']], headStyles: { fillColor: BRAND, textColor: 255 },
+        columnStyles: { 0: { cellWidth: 46, fontStyle: 'bold' }, 1: { cellWidth: 18 } },
+        body: amenityRows(data).map(r => [r.title, `${r.count}${r.capped ? '+' : ''}`, r.nearest.map(p => `${plain(p.name) || r.one} (${fmtKm(p.d)})`).join('\n') || 'None on the map'])
+      });
+      text('Straight-line distances within 2.5 km, or 6 km for stations, from OpenStreetMap.', { size: 9, color: SOFT });
+    } else text('The nearby places had not loaded when this PDF was made.');
+  }
 
-  heading('Air and weather');
-  const air = data.A?.current;
-  facts([
-    ['Air quality (US index)', air?.us_aqi != null ? `${Math.round(air.us_aqi)}, ${aqiClass(air.us_aqi)[1].toLowerCase()}. PM2.5 ${Math.round(air.pm2_5)}, PM10 ${Math.round(air.pm10)} ug/m3` : 'Did not load'],
-    ['Weather now', weather.now != null ? `${weather.now} C` : 'Did not load'],
-    ['Next 7 days', weather.min != null ? `${weather.min} to ${weather.max} C, ${weather.rain} mm of rain` : 'Did not load']
-  ]);
+  if (has('air')) {
+    heading('Air and weather');
+    const air = data.A?.current;
+    facts([
+      ['Air quality (US index)', air?.us_aqi != null ? `${Math.round(air.us_aqi)}, ${aqiClass(air.us_aqi)[1].toLowerCase()}. PM2.5 ${Math.round(air.pm2_5)}, PM10 ${Math.round(air.pm10)} ug/m3` : 'Did not load'],
+      ['Weather now', weather.now != null ? `${weather.now} C` : 'Did not load'],
+      ['Next 7 days', weather.min != null ? `${weather.min} to ${weather.max} C, ${weather.rain} mm of rain` : 'Did not load']
+    ]);
+  }
 
-  heading('Zoning and RERA');
-  const r = resolveRERA(place.state);
-  facts([
-    ['Zone', 'Confirm the zone of your survey number with the planning office, in writing.'],
-    ['RERA portal', r.n ? `${r.n}: ${r.s || r.u}` : r.type === 'none' ? `${place.state} has no portal. Check with the planning office.` : `Find your state's portal: ${RERA_LIST}`]
-  ]);
+  if (has('zoning') || has('rera')) {
+    heading([has('zoning') && 'Zoning', has('rera') && 'RERA'].filter(Boolean).join(' and '));
+    const r = resolveRERA(place.state);
+    facts([
+      ...(has('zoning') ? [['Zone', 'Confirm the zone of your survey number with the planning office, in writing.']] : []),
+      ...(has('rera') ? [['RERA portal', r.n ? `${r.n}: ${r.s || r.u}` : r.type === 'none' ? `${place.state} has no portal. Check with the planning office.` : `Find your state's portal: ${RERA_LIST}`]] : [])
+    ]);
+  }
 
-  if (cost?.total) {
+  if (has('cost') && cost?.total) {
     heading('Full cost');
     facts([...cost.lines.map(([k, v]) => [k, v == null ? 'Ask the sub-registrar for the rate' : rupees(v)]),
       [cost.missing ? 'Total so far' : 'Total', `${rupees(cost.total)}${cost.missing ? '' : ` (${inWords(cost.over)} more than the price)`}`]]);
@@ -91,7 +101,7 @@ export function buildPDF(data, buyer, ticks, cost) {
     groups.forEach((grp, gi) => {
       body.push([{ content: plain(grp.g), colSpan: cols.length + 1, styles: { fillColor: TINT, fontStyle: 'bold' } }]);
       grp.items.forEach((it, ii) => body.push([
-        { content: '', tick: !!ticks[clKey(list, gi, ii)], box: true },
+        { content: '', tick: !!ticks[keyOf(list, grp, gi, it, ii)], box: true },
         plain(it.t) + (it.c ? `\n(${mark})` : ''), ...(it.r ? [it.r, it.d] : [it.d + (it.u ? `\n${it.u}` : '')]).map(cell)
       ]));
     });
@@ -107,13 +117,16 @@ export function buildPDF(data, buyer, ticks, cost) {
       }
     });
   };
-  checklist(buyer === 'nri' ? 'Documents to collect (NRI or OCI buyer)' : 'Documents to collect', buyer, CHECKLIST[buyer], ['Document', 'Why it matters'], 'must have');
-  checklist('RERA portal', 'rera', RERA_CHECKS, ['Check', 'What to do'], 'important');
-  checklist('The builder', 'builder', BUILDER_CHECKS, ['Check', 'What to do'], 'important', true);
-  checklist('Site visit', 'visit', SITE_VISIT, ['Check', 'What to do'], 'important');
-  checklist("Builder's agreement (new RERA project). Tick a clause when it is fair", 'agreement', AGREEMENT, ['Clause', 'Red flag', 'Ask for'], 'important');
-
-  checklist('After you book', 'after', AFTER_BOOKING, ['Step', 'What to do'], 'important');
+  const TITLES = {
+    documents: [buyer === 'nri' ? 'Documents to collect (NRI or OCI buyer)' : 'Documents to collect', ['Document', 'Why it matters'], 'must have'],
+    rera: ['RERA portal', ['Check', 'What to do'], 'important'],
+    builder: ['The builder', ['Check', 'What to do'], 'important', true],
+    rent: ['Before you rent', ['Check', 'What to do'], 'important'],
+    visit: ['Site visit', ['Check', 'What to do'], 'important'],
+    agreement: ["Builder's agreement (new RERA project). Tick a clause when it is fair", ['Clause', 'Red flag', 'Ask for'], 'important'],
+    after: ['After you book', ['Step', 'What to do'], 'important']
+  };
+  for (const [id, list, groups] of listsFor(ids, buyer, purpose)) checklist(TITLES[id][0], list, groups, ...TITLES[id].slice(1));
 
   text('Sources: Open-Meteo (CC BY-NC 4.0), OpenStreetMap contributors (ODbL), ISRO Bhuvan (NRSC/ISRO). General information, not legal, financial or title advice.', { size: 8.5, color: SOFT });
 
@@ -125,5 +138,5 @@ export function buildPDF(data, buyer, ticks, cost) {
   return doc;
 }
 
-export const generatePDF = (data, buyer, ticks, cost) =>
-  buildPDF(data, buyer, ticks, cost).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
+export const generatePDF = (data, show, ticks, cost) =>
+  buildPDF(data, show, ticks, cost).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
