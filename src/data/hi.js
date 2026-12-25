@@ -2,6 +2,7 @@
    DRAFT: a person who knows property terms in Hindi has not checked it yet. The legal items need that most.
    After changing any English text, run: npm run check:hindi */
 export default {
+  "Downloading a PDF named after this place. Open it to print.": "इस जगह के नाम से PDF डाउनलोड हो रही है। प्रिंट करने के लिए उसे खोलें।",
   "Showing the spot you tapped.": "अब वह जगह दिख रही है जिसे आपने नक्शे पर छुआ।",
   "Go back to {name}": "{name} पर वापस जाएँ",
   "{name} was removed.": "{name} को हटा दिया गया।",
