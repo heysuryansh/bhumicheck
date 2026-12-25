@@ -1,12 +1,12 @@
 # BhūmiCheck
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: mark a point, get the dossier"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: check a place before you buy"></picture>
 
 ### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
 
 Opens in your browser. Nothing to install, no sign-up.
 
-**A free tool for people buying a home or a plot in India.** Search a place, or tap the map, to see its risks, air and what is nearby, and to find the planning office and RERA portal for it. Then use the checklists for the papers, the site visit and the builder's agreement. Everything can be saved as a PDF.
+**A free tool for people buying a home or a plot in India.** Search a place, or tap the map, to see its risks, air and what is nearby, and to find the planning office and RERA portal for it. Then look up the builder, work out the full cost, and use the checklists for the papers, the site visit, the builder's agreement and your rights after booking. Everything can be saved as a PDF.
 
 ## Design decisions
 
@@ -31,6 +31,8 @@ React 19 · Vite · Leaflet · jsPDF + autotable. No backend, no API keys, no tr
 | Forest and built-up land | ISRO Bhuvan WMS `basemap:*_LULC`, drawn on the map in 31 states and UTs |
 | Master-plan sheets (overlay) | Mapwarper community tiles — Bengaluru RMP 2015, Goa RP, Gurgaon MP, Nashik DP |
 | Master-plan rasters (27 cities) | V. Phadke's open [Master Plan Viewer](https://datsvarun.github.io/master-plan-viewer/) (link-out) |
+| Stamp duty and registration | 12 states, checked on 25 December 2026. Sources and open questions are in `src/data/costs.js`. Elsewhere the buyer types the rate |
+| Builder checks | Links to NCLT, eCourts and e-Jagriti. They need a captcha, so the buyer searches |
 | RERA | 26 state/UT portals covering 30 of 36 states and UTs, compared with the [housing ministry's list](https://rera.mohua.gov.in/real-estate-regulatory-authorities-of-states-uts.html) in Dec 2026 (no API exists — link-out) |
 
 ## Run
@@ -41,6 +43,8 @@ npm run build      # dist/ → deploy anywhere static (Vercel/Netlify/Pages)
 ```
 
 ## Limits and licences
+- Stamp duty and tax rules change often. Recheck `src/data/costs.js` and the tax items in `src/data/checklists.js` at least once a year.
+- The builder, cost and after-booking sections follow ideas from [PropOps](https://github.com/himanshudongre/propops) (MIT). The text and code are our own.
 - Open-Meteo is **CC-BY-NC** — fine for this free tool; self-host their stack for commercial use.
 - Nominatim/Overpass are public shared services (≤1 req/s etiquette). Heavy traffic → self-host.
 - Master-plan overlays are **community-georeferenced** government sheets; positional error of tens of metres is possible. Always confirm the zone of your exact survey number on the authority's notified plan.

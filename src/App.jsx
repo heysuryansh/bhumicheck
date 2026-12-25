@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchPlace, fetchWeather, fetchAir, fetchTerrain, fetchAmenities } from './lib/api.js';
 import { placeText, heightOf, warningsFor, amenityRows } from './lib/report.js';
-import { loadSaved, storeSaved, findSaved, setTick, takeOldTicks } from './lib/saved.js';
+import { loadSaved, storeSaved, findSaved, setTick, setCost, takeOldTicks } from './lib/saved.js';
+import { costFor, inWords, parseMoney } from './lib/cost.js';
 import { aqiClass, fmtKm } from './lib/geo.js';
 import { mpXyzFor, mpCogFor, landuseFor } from './data/masterplans.js';
 import { resolveRERA } from './data/rera.js';
@@ -12,14 +13,17 @@ import RiskFlags from './components/RiskFlags.jsx';
 import Connectivity from './components/Connectivity.jsx';
 import Zoning from './components/Zoning.jsx';
 import Rera from './components/Rera.jsx';
+import Builder from './components/Builder.jsx';
+import Cost from './components/Cost.jsx';
 import DocChecklist from './components/DocChecklist.jsx';
 import SiteVisit from './components/SiteVisit.jsx';
 import AgreementFlags from './components/AgreementFlags.jsx';
+import AfterBooking from './components/AfterBooking.jsx';
 import Sources from './components/Sources.jsx';
 
 const NAV = [
   ['risks', 'Risks'], ['nearby', 'Nearby'], ['air', 'Air'], ['zoning', 'Zoning'], ['rera', 'RERA'],
-  ['documents', 'Documents'], ['visit', 'Site visit'], ['agreement', 'Agreement']
+  ['builder', 'Builder'], ['cost', 'Cost'], ['documents', 'Documents'], ['visit', 'Site visit'], ['agreement', 'Agreement'], ['after', 'After booking']
 ];
 const LOADERS = { P: fetchPlace, W: fetchWeather, A: fetchAir, T: fetchTerrain, AM: fetchAmenities };
 const isPhone = () => window.matchMedia('(max-width:920px)').matches;
@@ -85,13 +89,16 @@ export default function App() {
 
   async function downloadPDF() {
     setPdfError(false);
-    try { (await import('./lib/pdf.js')).generatePDF(data, buyer, ticks); } catch (e) { console.error(e); setPdfError(true); }
+    try { (await import('./lib/pdf.js')).generatePDF(data, buyer, ticks, cost); } catch (e) { console.error(e); setPdfError(true); }
   }
 
   const text = data && placeText(data);
   const mine = findSaved(saved, pt);
   const ticks = mine?.ticks || {};
   const onTick = (key, on) => setSaved(l => setTick(l, pt, text.title, key, on));
+  const costForm = mine?.cost || {};
+  const cost = costFor(costForm, text);
+  const onCost = form => setSaved(l => setCost(l, pt, text.title, form));
   const others = saved.filter(p => p !== mine);
   const xyz = useMemo(() => (pt ? mpXyzFor(pt.lat, pt.lon) : null), [pt]);
   const cogs = pt ? mpCogFor(pt.lat, pt.lon) : [];
@@ -129,7 +136,7 @@ export default function App() {
               <h2>Places you have started</h2>
               <ul>
                 {others.map(p => (
-                  <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{Object.keys(p.ticks).length} ticked</span></li>
+                  <li key={`${p.lat},${p.lon}`}><button className="link" onClick={() => open(p)}>{p.name}</button> <span className="count">{progressOf(p)}</span></li>
                 ))}
               </ul>
             </div>
@@ -143,7 +150,7 @@ export default function App() {
           {!data ? (
             <div className="intro">
               <h2>Buying a home or a plot?</h2>
-              <p>Search the place to see its risks, air and what is nearby. Then use the checklists for the papers, the site visit and the builder's agreement.</p>
+              <p>Search the place to see its risks, air and what is nearby. Then check the builder, work out the full cost, and use the checklists for the papers, the site visit and the agreement.</p>
               <p className="hint">Free, no sign-up. Your ticks stay in this browser.</p>
             </div>
           ) : (
@@ -171,9 +178,12 @@ export default function App() {
               <Environment data={data} onRetry={retry} />
               <Zoning data={data} xyz={xyz} cogs={cogs} onShowPlan={showPlan} />
               <Rera data={data} ticks={ticks} onTick={onTick} />
+              <Builder ticks={ticks} onTick={onTick} />
+              <Cost data={data} form={costForm} setForm={onCost} />
               <DocChecklist buyer={buyer} setBuyer={setBuyer} ticks={ticks} onTick={onTick} />
               <SiteVisit ticks={ticks} onTick={onTick} />
               <AgreementFlags ticks={ticks} onTick={onTick} />
+              <AfterBooking ticks={ticks} onTick={onTick} />
               <Sources />
             </>
           )}
@@ -181,6 +191,12 @@ export default function App() {
       </div>
     </>
   );
+}
+
+/* "3 ticked, price 75 lakh" */
+function progressOf({ ticks, cost }) {
+  const n = Object.keys(ticks).length, price = parseMoney(cost?.price);
+  return [n && `${n} ticked`, price && `price ${inWords(price)}`].filter(Boolean).join(', ') || 'started';
 }
 
 /* The answer first: what we found, in four lines */

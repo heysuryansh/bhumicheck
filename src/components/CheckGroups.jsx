@@ -1,4 +1,5 @@
 import { clKey } from '../data/checklists.js';
+import { Ext } from './Section.jsx';
 
 export function progress(list, groups, ticks) {
   let done = 0, total = 0;
@@ -32,6 +33,7 @@ export default function CheckGroups({ list, groups, ticks, onTick, onSample, ope
                   <span>{it.r && <b>Ask for: </b>}{it.d}</span>
                 </span>
               </label>
+              {it.u && <Ext className="link" href={it.u}>{it.l}</Ext>}
               {it.p && (
                 <button className="link no-print" onClick={() => onSample(it.p)} aria-label={`See a sample: ${it.t}`}>See a sample</button>
               )}

@@ -1,8 +1,9 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { resolveRERA, RERA_LIST } from '../data/rera.js';
-import { CHECKLIST, RERA_CHECKS, SITE_VISIT, AGREEMENT, clKey } from '../data/checklists.js';
+import { CHECKLIST, RERA_CHECKS, BUILDER_CHECKS, SITE_VISIT, AGREEMENT, AFTER_BOOKING, clKey } from '../data/checklists.js';
 import { placeText, heightOf, weatherOf, warningsFor, amenityRows } from './report.js';
+import { inWords, rupees } from './cost.js';
 import { aqiClass, fmtKm } from './geo.js';
 
 const INK = [31, 21, 38], BRAND = [27, 5, 41], SOFT = [87, 78, 94], LINE = [221, 216, 224], TINT = [244, 242, 246], AMBER = [122, 82, 0], MINT = [122, 241, 183];
@@ -10,7 +11,9 @@ const INK = [31, 21, 38], BRAND = [27, 5, 41], SOFT = [87, 78, 94], LINE = [221,
 /* The built-in PDF font has Latin characters only */
 const plain = s => String(s).replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/₹/g, 'Rs ').replace(/[^\x20-\x7E\u00A0-\u00FF]+/g, '').trim();
 
-export function buildPDF(data, buyer, ticks) {
+const cell = s => s.split('\n').map(plain).join('\n');
+
+export function buildPDF(data, buyer, ticks, cost) {
   const doc = new jsPDF('p', 'mm', 'a4');
   const W = doc.internal.pageSize.getWidth(), M = 14, WIDTH = W - 2 * M;
   const place = placeText(data), weather = weatherOf(data), height = heightOf(data);
@@ -75,15 +78,21 @@ export function buildPDF(data, buyer, ticks) {
     ['RERA portal', r.n ? `${r.n}: ${r.s || r.u}` : r.type === 'none' ? `${place.state} has no portal. Check with the planning office.` : `Find your state's portal: ${RERA_LIST}`]
   ]);
 
-  const checklist = (title, list, groups, cols, mark) => {
-    doc.addPage(); y = 20;
+  if (cost?.total) {
+    heading('Full cost');
+    facts([...cost.lines.map(([k, v]) => [k, v == null ? 'Ask the sub-registrar for the rate' : rupees(v)]),
+      [cost.missing ? 'Total so far' : 'Total', `${rupees(cost.total)}${cost.missing ? '' : ` (${inWords(cost.over)} more than the price)`}`]]);
+  }
+
+  const checklist = (title, list, groups, cols, mark, samePage) => {
+    if (samePage) { room(60); y += 4; } else { doc.addPage(); y = 20; }
     text(title, { size: 13, color: BRAND, bold: true, gap: 1 });
     const body = [];
     groups.forEach((grp, gi) => {
       body.push([{ content: plain(grp.g), colSpan: cols.length + 1, styles: { fillColor: TINT, fontStyle: 'bold' } }]);
       grp.items.forEach((it, ii) => body.push([
         { content: '', tick: !!ticks[clKey(list, gi, ii)], box: true },
-        plain(it.t) + (it.c ? `\n(${mark})` : ''), ...(it.r ? [it.r, it.d] : [it.d]).map(plain)
+        plain(it.t) + (it.c ? `\n(${mark})` : ''), ...(it.r ? [it.r, it.d] : [it.d + (it.u ? `\n${it.u}` : '')]).map(cell)
       ]));
     });
     table({
@@ -100,8 +109,11 @@ export function buildPDF(data, buyer, ticks) {
   };
   checklist(buyer === 'nri' ? 'Documents to collect (NRI or OCI buyer)' : 'Documents to collect', buyer, CHECKLIST[buyer], ['Document', 'Why it matters'], 'must have');
   checklist('RERA portal', 'rera', RERA_CHECKS, ['Check', 'What to do'], 'important');
+  checklist('The builder', 'builder', BUILDER_CHECKS, ['Check', 'What to do'], 'important', true);
   checklist('Site visit', 'visit', SITE_VISIT, ['Check', 'What to do'], 'important');
   checklist("Builder's agreement (new RERA project). Tick a clause when it is fair", 'agreement', AGREEMENT, ['Clause', 'Red flag', 'Ask for'], 'important');
+
+  checklist('After you book', 'after', AFTER_BOOKING, ['Step', 'What to do'], 'important');
 
   text('Sources: Open-Meteo (CC BY-NC 4.0), OpenStreetMap contributors (ODbL), ISRO Bhuvan (NRSC/ISRO). General information, not legal, financial or title advice.', { size: 8.5, color: SOFT });
 
@@ -113,5 +125,5 @@ export function buildPDF(data, buyer, ticks) {
   return doc;
 }
 
-export const generatePDF = (data, buyer, ticks) =>
-  buildPDF(data, buyer, ticks).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
+export const generatePDF = (data, buyer, ticks, cost) =>
+  buildPDF(data, buyer, ticks, cost).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);

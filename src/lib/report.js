@@ -8,7 +8,7 @@ export function placeText(data) {
   const city = a.city || a.town || a.village || a.county || a.state_district || '';
   const area = [city, a.state].filter((s, i, l) => s && s !== title && l.indexOf(s) === i).join(', ');
   return {
-    title,
+    title, city,
     area: [area, a.postcode].filter(Boolean).join(' '),
     coords: `${data.lat.toFixed(5)}, ${data.lon.toFixed(5)}`,
     district: a.state_district || a.county || a.city || '',

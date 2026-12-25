@@ -26,7 +26,7 @@ export const CHECKLIST = {
       {t:"Bank release letter",d:"If the property had a loan, get the bank's no-dues letter and the original deeds.",c:true},
       {t:"Society no-objection letter (resale)",d:"From the residents' association, with no dues pending.",c:false},
       {t:"Sale agreement and stamp duty",d:"The registered agreement, with the correct stamp duty and registration fee paid.",c:false},
-      {t:"Tax to hold back from the seller (TDS)",d:"If the seller lives in India, deduct 1% when the price is Rs 50 lakh or more. If the seller is an NRI the rate is much higher and has no minimum price, so ask a CA before you pay anything.",c:true}
+      {t:"Tax to hold back from the seller (TDS)",d:"If the seller lives in India, deduct 1% when the price is Rs 50 lakh or more. If the seller is an NRI the rate is much higher and has no minimum price. Ask a CA before you pay anything.",c:true}
     ]}
   ],
   nri:[
@@ -46,7 +46,7 @@ export const CHECKLIST = {
       {t:"A person you trust to hold it",d:"They can sign, register and take possession for you.",c:false}
     ]},
     {g:"Tax and taking money out",items:[
-      {t:"Tax to hold back from the seller (TDS)",d:"If the seller is also an NRI, you must deduct tax before you pay: usually 12.5% plus surcharge and cess on long-term gains (Section 393(2), Income-tax Act 2025). If the seller lives in India, it is 1% when the price is Rs 50 lakh or more. The rules changed in 2026, so ask a CA for the exact amount and form.",c:true},
+      {t:"Tax to hold back from the seller (TDS)",d:"If the seller is also an NRI, deduct tax before you pay: 12.5% plus surcharge and cess when the gain is long-term (Section 393(2), Income-tax Act 2025). Deduct it on the full price, unless the tax office has given a certificate for less (Section 395). You will probably need a TAN. If the seller lives in India, it is 1% when the price is Rs 50 lakh or more. Ask a CA for the exact amount and form.",c:true},
       {t:"Limits on taking money out",d:"Up to USD 1 million a year from an NRO account. Sale money from up to two homes can be sent abroad, with conditions.",c:false},
       {t:"A CA or legal adviser",d:"For FEMA rules, tax and sending money abroad.",c:true}
     ]}
@@ -123,5 +123,40 @@ export const AGREEMENT = [
     {t:"Title to the land",r:"You accept the title as it is, or promise to cover the builder if someone claims the land.",d:"The builder confirms clear title, and compensates you if it proves defective (Section 18(2)).",c:true},
     {t:"Common areas and maintenance money",r:"The builder keeps the terrace, clubhouse or maintenance deposit.",d:"Handover of common areas to the residents’ association (Section 17), and of the unspent deposit, with dates.",c:false},
     {t:"Disputes",r:"You must use an arbitrator the builder picks, or you agree not to complain to RERA.",d:"Your right to file a RERA complaint stays open (Section 31).",c:false}
+  ]}
+];
+
+/* Who is selling. u and l are the link and its label. Links opened in December 2026. */
+export const BUILDER_CHECKS = [
+  {g:"Look up the builder",items:[
+    {t:"Every company name",d:"Take the exact name from the RERA portal or the draft agreement. Builders often use a separate company for each project, so search for all of them.",c:true},
+    {t:"Insolvency",d:"Search the company law tribunal (NCLT) by party name. If an insolvency case is open, see a lawyer before you pay anything.",c:true,u:"https://nclt.gov.in/party-name-wise",l:"Search NCLT"},
+    {t:"Court cases",d:"Search eCourts by party name, in the district of the project. Read what each case is about, not only how many there are.",c:false,u:"https://services.ecourts.gov.in/ecourtindia_v6/?p=casestatus/index",l:"Search eCourts"},
+    {t:"Consumer complaints",d:"Look for cases from home buyers about delay, refunds or defects. The site asks for the commission and the filing dates.",c:false,u:"https://e-jagriti.gov.in/advance-case-search",l:"Search e-Jagriti"}
+  ]}
+];
+
+/* After booking a new home. Section numbers refer to the RERA Act, 2016, and were checked against its text in December 2026. */
+export const AFTER_BOOKING = [
+  {g:"While it is being built",items:[
+    {t:"Get the plans and the schedule",d:"The builder must give you the approved plans and the stage-by-stage schedule when you book (Section 11(3)).",c:true},
+    {t:"Keep every paper",d:"Receipts, the brochure, the agreement and all messages. If a false advertisement cost you money, you can claim it back (Section 12).",c:true},
+    {t:"Pay each stage on time",d:"First check that the stage is really finished. You owe interest if you pay late (Section 19(6) and (7)).",c:false},
+    {t:"Say no to changes you do not want",d:"The builder needs your consent to change your flat, and two-thirds of the buyers for changes to the building. Small changes are excepted (Section 14(2)).",c:false}
+  ]},
+  {g:"If it is late",items:[
+    {t:"Write to the builder",d:"Quote the possession date in your agreement and ask for a new date in writing.",c:true},
+    {t:"Choose to stay or leave",d:"Stay, and you get interest for every month of delay. Leave, and you get your money back with interest (Section 18(1)). Your state's RERA rules set the rate.",c:true},
+    {t:"Complain to RERA",d:"You or the buyers' association can file on the state's RERA portal (Section 31). If you lose, you have 60 days from getting the order to appeal (Section 44).",c:false}
+  ]},
+  {g:"When you get the keys",items:[
+    {t:"Ask for the occupancy certificate",d:"The builder must get it and make it available to you (Section 11(4)(b)). You then have two months to take possession (Section 19(10)).",c:true},
+    {t:"List every defect",d:"Go through the home before you sign, and give the builder the list in writing.",c:false},
+    {t:"Register the sale deed",d:"Without it the home is not yet in your name. The limit is three months from the occupancy certificate, unless state law says otherwise (Section 17(1)).",c:true}
+  ]},
+  {g:"After you move in",items:[
+    {t:"Report defects within five years",d:"The builder must fix them free within 30 days, or pay you compensation (Section 14(3)). Write, and keep a copy.",c:true},
+    {t:"Join the residents' association",d:"The builder must help set it up, within three months of most homes being booked unless state law says otherwise (Section 11(4)(e)).",c:false},
+    {t:"Get the building's papers",d:"The association should receive the plans and documents for the building and common areas (Section 17(2)).",c:false}
   ]}
 ];
