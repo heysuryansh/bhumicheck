@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-152 -834 1330 1330" role="img" aria-label="BhūmiCheck">
+<!-- The letter bhu: its lower stroke, the long-u sign, is drawn as a map pin. Letter from Poppins Black (SIL OFL 1.1). -->
+<rect x="-152" y="-834" width="1330" height="1330" rx="300" fill="#222222"/>
+<path d="M901 -740V-571H823V0H619V-305H521V-277Q521 -165 460 -100Q400 -36 284 -36Q212 -36 157 -63Q102 -90 72 -140Q42 -189 42 -255Q42 -362 112 -416Q181 -471 288 -471H331V-534Q331 -576 300 -576Q285 -576 277 -565Q269 -554 269 -537Q269 -524 272 -509H68Q64 -529 64 -545Q64 -635 122 -692Q180 -749 292 -749Q415 -749 468 -680Q521 -610 521 -496V-471H619V-740ZM331 -305H294Q265 -305 248 -292Q231 -280 231 -256Q231 -232 244 -220Q258 -208 280 -208Q306 -208 318 -224Q331 -240 331 -266Z" fill="#FFFFFF"/>
+<path d="M984 433L858 120A165 165 0 1 0 660 341z" fill="#222222" stroke="#222222" stroke-width="60" stroke-linejoin="round"/>
+<path d="M984 433L858 120A165 165 0 1 0 660 341zM645 182a60 60 0 1 0 120 0a60 60 0 1 0 -120 0z" fill="#AAEEC4" fill-rule="evenodd" stroke="#AAEEC4" stroke-width="16" stroke-linejoin="round"/>
+</svg>

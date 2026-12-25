@@ -94,7 +94,7 @@ export default function App() {
           </g>
         </svg>
         <div className="tb-inner">
-          <div className="tb-mark">भू</div>
+          <img className="tb-mark" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="64" height="64" />
           <div className="tb-title">
             <h1>BhūmiCheck</h1>
             <p>Location Insights &amp; First-Time Buyer Dossier · India</p>
