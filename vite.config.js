@@ -9,7 +9,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://bhuvan-vec1.nrsc.gov.in https://mapwarper.net",
-  "connect-src https://nominatim.openstreetmap.org https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com https://overpass-api.de https://overpass.kumi.systems https://bhuvan-vec1.nrsc.gov.in",
+  "connect-src 'self' https://nominatim.openstreetmap.org https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com https://overpass-api.de https://overpass.kumi.systems https://bhuvan-vec1.nrsc.gov.in",
   "base-uri 'self'",
   "form-action 'none'",
   "object-src 'none'"

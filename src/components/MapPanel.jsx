@@ -17,9 +17,18 @@ const LAYERS = {
   plan: url => L.tileLayer(url, { maxZoom: 19, opacity: 0.75, attribution: 'Plan: planning authority, placed by Mapwarper' })
 };
 
+function mark(layer, points, className) {
+  layer.clearLayers();
+  points.forEach(p => {
+    const el = document.createElement('span'); // map data is untrusted text, so never pass it as HTML
+    el.textContent = p.text;
+    L.circleMarker([p.lat, p.lon], { radius: 7, weight: className === 'ring' ? 3 : 2, fillOpacity: 1, className }).bindTooltip(el).addTo(layer);
+  });
+}
+
 /* overlays: [{id, label, src, key?}] for this place. shown: {id: true} */
-export default function MapPanel({ pt, onPick, places, overlays, shown, setShown }) {
-  const elRef = useRef(null), mapRef = useRef(null), markerRef = useRef(null), dotsRef = useRef(null);
+export default function MapPanel({ pt, onPick, places, projects, overlays, shown, setShown }) {
+  const elRef = useRef(null), mapRef = useRef(null), markerRef = useRef(null), dotsRef = useRef(null), ringsRef = useRef(null);
   const pickRef = useRef(onPick);
   const [failed, setFailed] = useState(false);
   useEffect(() => { pickRef.current = onPick; });
@@ -32,6 +41,7 @@ export default function MapPanel({ pt, onPick, places, overlays, shown, setShown
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
       map.on('click', e => { const c = e.latlng.wrap(); pickRef.current(c.lat, c.lng); });
       dotsRef.current = L.layerGroup().addTo(map);
+      ringsRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
       resize.observe(elRef.current); // the map changes size when the start panel turns into the report
     } catch (err) {
@@ -54,15 +64,13 @@ export default function MapPanel({ pt, onPick, places, overlays, shown, setShown
 
   // nearby places
   useEffect(() => {
-    const dots = dotsRef.current;
-    if (!mapRef.current || !dots) return;
-    dots.clearLayers();
-    places.forEach(p => {
-      const el = document.createElement('span'); // map data is untrusted text, so never pass it as HTML
-      el.textContent = `${p.name} (${p.one})`;
-      L.circleMarker([p.lat, p.lon], { radius: 7, weight: 2, fillOpacity: 1, className: 'dot' }).bindTooltip(el).addTo(dots);
-    });
+    if (mapRef.current) mark(dotsRef.current, places.map(p => ({ ...p, text: `${p.name} (${p.one})` })), 'dot');
   }, [places]);
+
+  // registered projects
+  useEffect(() => {
+    if (mapRef.current) mark(ringsRef.current, projects.map(p => ({ ...p, text: t('{name} (registered project)', { name: p.name }) })), 'ring');
+  }, [projects]);
 
   // overlays
   useEffect(() => {
