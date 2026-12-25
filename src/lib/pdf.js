@@ -138,5 +138,15 @@ export function buildPDF(data, { buyer, purpose, ids }, ticks, cost) {
   return doc;
 }
 
-export const generatePDF = (data, show, ticks, cost) =>
-  buildPDF(data, show, ticks, cost).save(`BhumiCheck_${data.lat.toFixed(4)}_${data.lon.toFixed(4)}.pdf`);
+/* "BhumiCheck - Arera Colony, Bhopal". A name in another script falls back to the city, then to the coordinates. */
+export function pdfName(data) {
+  const { title, city, coords } = placeText(data);
+  const safe = s => plain(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const names = [title, city].map(safe).filter((s, i, l) => /[a-z0-9]/i.test(s) && l.indexOf(s) === i);
+  return `BhumiCheck - ${names.join(', ') || coords}`;
+}
+
+export function generatePDF(data, show, ticks, cost) {
+  const name = pdfName(data);
+  buildPDF(data, show, ticks, cost).setProperties({ title: name, creator: 'BhumiCheck' }).save(`${name}.pdf`);
+}

@@ -109,7 +109,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
 /* The same picture in the report: it stands still, and moves only when the facts or the ticks change */
 .picture{margin-top:20px;padding:20px;border-radius:16px;container-type:inline-size}
 .picture-in{display:grid;gap:14px 28px}
-.scene .flood{transition:transform 1.6s ease-in-out}
+.scene .flood{transform:translate(-75px,-37.5px);transition:transform 1.6s ease-in-out}
 .scene .flood.is-up{transform:none}
 .scene .pin{transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 .scene .floor,.scene .coin,.scene .sheet{animation:drop .5s calc(var(--k,0)*.08s) both cubic-bezier(.3,.9,.4,1)}

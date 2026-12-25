@@ -39,6 +39,8 @@ const LOADERS = { P: fetchPlace, W: fetchWeather, A: fetchAir, T: fetchTerrain, 
 const isPhone = () => window.matchMedia('(max-width:920px)').matches;
 const scrollMode = () => (window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
 
+const PAGE_TITLE = document.title;
+
 export default function App() {
   const [pt, setPt] = useState(readPlace);  // {lat, lon, label}. A shared link opens straight on its place
   const [loaded, setData] = useState(() => pt && { ...pt, gen: new Date() }); // pt + gen, P, W, A, T, AM. undefined = loading, null = failed
@@ -143,6 +145,9 @@ export default function App() {
   }
 
   const text = data && placeText(data);
+  // The tab, and the file name when the report is printed to PDF
+  const heading = text ? `BhūmiCheck - ${[...new Set([text.title, text.city])].filter(Boolean).join(', ')}` : PAGE_TITLE;
+  useEffect(() => { document.title = heading; }, [heading]);
   const mine = findSaved(saved, pt);
   const ticks = mine?.ticks || {};
   const onTick = (key, on) => setSaved(l => setTick(l, pt, text.title, key, on));
