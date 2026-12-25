@@ -1,14 +1,28 @@
 # BhūmiCheck
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png"><img src="docs/banner.png" alt="BhūmiCheck: check a place before you decide. A report for Kharadi, Pune, with the map, a picture of the place, warnings, what is nearby and the air."></picture>
 
 ### [Try it now →](https://heysuryansh.github.io/bhumicheck/)
 
 Opens in your browser. Nothing to install, no sign-up.
 
-**A free tool for anyone buying, renting or verifying a home or plot in India.** Search a place, or tap the map, to see its risks, air and what is nearby, and to find the planning office and RERA portal for it. Then look up the builder, work out the full cost, and use the checklists for the papers, the site visit, the builder's agreement and your rights after booking. Everything can be saved as a PDF.
+**A free tool for anyone buying, renting or verifying a home or plot in India.** It shows what public data says about a place, then helps you check the rest yourself.
 
-You can send a place to family on WhatsApp, compare up to three places side by side, and read it in Hindi. It first asks why you are checking (buying, renting, verifying or just exploring) and shows only the sections that fit. Tenants get their own checklist for the owner, the deposit, the agreement and moving in.
+## How it works
+1. **Say why you are checking:** buying, renting, verifying details, or just exploring.
+2. **Find the place.** Search for it, tap the map, or use your location.
+3. **Read the summary:** warnings, what is nearby, the air today, and your next step.
+4. **Work through the checks.** Your ticks are saved on your device.
+5. **Keep or share it.** Download a PDF, send it on WhatsApp, or compare up to three places.
+
+| You are | You get |
+|---|---|
+| **Buying** | Risks, nearby places, air, planning office, RERA portal, builder checks, full cost, papers, site visit, the builder's agreement and your rights after booking. The sections for your stage start open |
+| **Renting** | Risks, nearby places, air, the site visit, and a tenant's checklist for the owner, deposit, agreement and moving in |
+| **Verifying details** | Planning office, RERA portal, builder checks, papers and risks |
+| **Just exploring** | Risks, nearby places, air and the planning office |
+
+"Show everything" opens the rest at any time. The whole site can be read in Hindi, and the PDF is in English.
 
 ## Design decisions
 
@@ -27,11 +41,11 @@ React 19 · Vite · Leaflet · Three.js (start page picture) · jsPDF + autotabl
 
 **What leaves your browser:** the coordinates you mark or search, or your location if you press "Use my location", go directly to the public services listed below (OpenStreetMap, Open-Meteo, Overpass, ISRO Bhuvan, Mapwarper), and fonts load from Google Fonts, so those services see your IP address. BhūmiCheck itself stores nothing on a server; checklist ticks stay in your browser.
 
-## Data sources (all free, key-less, verified Jul 2026)
+## Data sources (all free, no keys)
 | Layer | Source |
 |---|---|
 | Place / reverse geocode | OpenStreetMap Nominatim (zoom 18) |
-| Weather · AQI | Open-Meteo + CAMS (CC-BY-NC 4.0) |
+| Weather and air | Open-Meteo + CAMS (CC-BY-NC 4.0). The air index is worked out here, on India's scale |
 | Land height, dips, distance to the sea | Open-Meteo elevation, at 37 points within 2 km |
 | Amenities ≤2.5 km | Overpass API, with Nominatim as the fallback when Overpass is busy |
 | Forest and built-up land | ISRO Bhuvan WMS `basemap:*_LULC`, drawn on the map in 31 states and UTs |
@@ -42,6 +56,8 @@ React 19 · Vite · Leaflet · Three.js (start page picture) · jsPDF + autotabl
 | RERA | 26 state/UT portals covering 30 of 36 states and UTs, compared with the [housing ministry's list](https://rera.mohua.gov.in/real-estate-regulatory-authorities-of-states-uts.html) in Dec 2026 (no API exists — link-out) |
 
 ## Run
+Needs Node 20.19 or later, or 22.12 or later.
+
 ```bash
 npm install
 npm run dev        # local
@@ -52,7 +68,6 @@ npm run check:hindi  # lists English text that has no Hindi yet
 ## Limits and licences
 - **The Hindi is a draft.** Someone who knows property terms in Hindi should check `src/data/hi.js`, the legal items most of all. The PDF stays in English because jsPDF does not draw Hindi letters correctly.
 - Stamp duty and tax rules change often. Recheck `src/data/costs.js` and the tax items in `src/data/checklists.js` at least once a year.
-- The builder, cost and after-booking sections follow ideas from [PropOps](https://github.com/himanshudongre/propops) (MIT). The text and code are our own.
 - Open-Meteo is **CC-BY-NC** — fine for this free tool; self-host their stack for commercial use.
 - Nominatim/Overpass are public shared services (≤1 req/s etiquette). Heavy traffic → self-host.
 - Master-plan overlays are **community-georeferenced** government sheets; positional error of tens of metres is possible. Always confirm the zone of your exact survey number on the authority's notified plan.
@@ -60,7 +75,9 @@ npm run check:hindi  # lists English text that has no Hindi yet
 - Nothing here is legal, financial or title advice.
 
 ## Credits
-The ideas for the site visit checklist and the agreement red flags came from [PropOps](https://github.com/himanshudongre/propops), an open-source toolkit for home buyers. The items here are written for BhūmiCheck.
+The ideas for the site visit checklist, the agreement red flags, and the builder, cost and after-booking sections came from [PropOps](https://github.com/himanshudongre/propops) (MIT), an open-source toolkit for home buyers. The text and code here are our own.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 MIT (code). Data remains under its respective source licenses.
