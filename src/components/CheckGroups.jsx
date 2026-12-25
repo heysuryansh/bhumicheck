@@ -15,12 +15,12 @@ export const Progress = ({ done, total, line }) => (
   </div>
 );
 
-/* Groups fold so a long list stays short. Printing opens them all (see App.jsx). */
-export default function CheckGroups({ list, groups, ticks, onTick, onSample, openFirst, mark = 'Important' }) {
+/* Groups start folded so a long list stays short. Printing opens them all (see App.jsx). */
+export default function CheckGroups({ list, groups, ticks, onTick, onSample, mark = 'Important' }) {
   return groups.map((grp, gi) => {
     const done = grp.items.filter((it, ii) => ticks[keyOf(list, grp, gi, it, ii)]).length;
     return (
-      <details className="clgroup" key={list + grp.g} open={!!openFirst && gi === 0}>
+      <details className="clgroup" key={list + grp.g}>
         <summary><h4>{t(grp.g)}</h4><span className="count">{t('{done} of {total}', { done, total: grp.items.length })}</span></summary>
         {grp.items.map((it, ii) => {
           const key = keyOf(list, grp, gi, it, ii);

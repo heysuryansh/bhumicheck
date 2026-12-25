@@ -33,7 +33,7 @@ export default function Rera({ data, ticks, onTick }) {
     <Section id="rera" title={t('RERA registration')}>
       <p>{t('RERA is the state regulator for new housing projects. A project above 500 sq m or 8 flats must be registered before it is sold.')}</p>
       {row}
-      <CheckGroups list="rera" groups={RERA_CHECKS} ticks={ticks} onTick={onTick} openFirst />
+      <CheckGroups list="rera" groups={RERA_CHECKS} ticks={ticks} onTick={onTick} />
       <p className="hint">{tx('If the portal does not open, try {link}.', { link: <Ext href={RERA_LIST}>{t("the ministry's list")}</Ext> })}</p>
     </Section>
   );

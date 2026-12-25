@@ -17,7 +17,7 @@ export default function DocChecklist({ buyer, setBuyer, ticks, onTick }) {
         ))}
       </fieldset>
       <Progress {...progress(buyer, data, ticks)} line="{done} of {total} collected" />
-      <CheckGroups list={buyer} groups={data} ticks={ticks} onTick={onTick} onSample={setPreview} mark="Must have" openFirst />
+      <CheckGroups list={buyer} groups={data} ticks={ticks} onTick={onTick} onSample={setPreview} mark="Must have" />
       <p className="hint">{t('Papers differ by state and property type. Ask a property lawyer to check the title before you pay.')}</p>
       {preview && <DocPreview id={preview} onClose={() => setPreview(null)} />}
     </Section>
