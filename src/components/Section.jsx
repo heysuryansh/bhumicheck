@@ -5,12 +5,13 @@ import Icon from './Icon.jsx';
 /* The ids of the sections that start open. The others are folded, so a long report stays short. */
 export const OpenSections = createContext([]);
 
-/* One report section, plus the small pieces every section shares. done = {done, total} of its checklist, shown while folded. */
-export default function Section({ id, title, done, children }) {
+/* One report section, plus the small pieces every section shares. done = {done, total} of its checklist, shown while folded.
+   onOpen runs when it opens, also when it starts open, so a section can wait with a large download. */
+export default function Section({ id, title, done, onOpen, children }) {
   const open = useContext(OpenSections).includes(id);
   return (
     <section className="section" id={id} aria-labelledby={`${id}-h`}>
-      <details open={open}>
+      <details open={open} onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) onOpen?.(); }}>
         <summary>
           <h3 id={`${id}-h`}>{title}</h3>
           {done && <span className="count">{t('{done} of {total}', done)}</span>}

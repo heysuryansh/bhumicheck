@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:hindi": "node scripts/check-hindi.mjs"
+    "check:hindi": "node scripts/check-hindi.mjs",
+    "update:rera": "node scripts/update-rera.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

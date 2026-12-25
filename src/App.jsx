@@ -56,6 +56,7 @@ export default function App() {
   const [pdfError, setPdfError] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [projects, setProjects] = useState([]); // registered projects to draw on the map
   const data = pt ? loaded : null;          // going back to the start clears pt first
   const reportRef = useRef(null), inputRef = useRef(null), seq = useRef(0);
 
@@ -211,7 +212,7 @@ export default function App() {
     nearby: <Connectivity data={data} onRetry={retry} />,
     air: <Environment data={data} onRetry={retry} />,
     zoning: <Zoning data={data} xyz={xyz} cogs={cogs} onShowPlan={showPlan} />,
-    rera: <Rera data={data} ticks={ticks} onTick={onTick} />,
+    rera: <Rera data={data} ticks={ticks} onTick={onTick} onProjects={setProjects} />,
     builder: <Builder ticks={ticks} onTick={onTick} />,
     cost: <Cost data={data} form={costForm} setForm={onCost} />,
     documents: <DocChecklist buyer={buyer} setBuyer={setBuyer} ticks={ticks} onTick={onTick} />,
@@ -260,7 +261,7 @@ export default function App() {
             </div>
           )}
           <p className="hint map-hint">{t('Or tap your place on the map.')}</p>
-          <MapPanel pt={pt} onPick={tapMap} places={places} overlays={overlays} shown={shown} setShown={setShown} />
+          <MapPanel pt={pt} onPick={tapMap} places={places} projects={projects} overlays={overlays} shown={shown} setShown={setShown} />
         </div>
 
         <main className="report" ref={reportRef}>

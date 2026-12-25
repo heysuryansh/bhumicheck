@@ -87,6 +87,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
 .leaflet-touch .leaflet-bar a,.leaflet-bar a{width:44px;height:44px;line-height:44px;color:var(--brand)}
 .leaflet-tooltip{font-size:14px;line-height:20px}
 .dot{fill:var(--data);stroke:var(--card)}
+.ring{fill:var(--card);stroke:var(--data)}
 .bpin{background:none;border:0}
 .layer{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
 .layer input{width:20px;height:20px;margin:0;flex:none}
@@ -233,6 +234,20 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
 .amenities li span:first-child{min-width:0;overflow-wrap:anywhere}
 .amenities li span:last-child{flex:none;color:var(--soft)}
 .sources{display:grid;gap:8px}
+
+/* Registered projects near the place */
+.projects{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px 0;border-block:1px solid var(--line)}
+.projects .field{max-width:520px}
+.projects .searchbar .btn{flex:none}
+.projects .searchbar.is-pin input{flex:0 1 140px}
+.projects .note{margin:0}
+.project{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.project-top{display:flex;justify-content:space-between;gap:16px}
+.project-top h5{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.project p{max-width:68ch}
+.project .link{display:inline-flex;align-items:center}
+.project .is-late{color:var(--amber);font-weight:500}
+.project-foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 
 /* Checklists */
 .segmented{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,max-content)}
@@ -397,6 +412,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
   .picture .summary div:has(>dd>.btn){display:none}
   .picture .summary div+div{border-color:var(--edge)}
   .picture .summary .is-warn dd{color:var(--amber)}
-  .clitem,.row,.summary div{break-inside:avoid}
+  .projects{display:block}
+  .clitem,.row,.project,.summary div{break-inside:avoid}
   h3,h4,summary{break-after:avoid}
 }
